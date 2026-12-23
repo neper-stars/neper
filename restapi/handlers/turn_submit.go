@@ -101,7 +101,7 @@ func (h *TurnSubmitHandler) handle(
 		return nil, errs.NewErrInvalidSomething("you should save and submit your turn in stars! before sending it")
 	}
 
-	query = lastSessionFilesQuery(params.SessionID)
+	query = lockLastSessionFilesQuery(params.SessionID)
 	var sessionFilesDB models.SessionFilesDB
 	if err := sqlH.Get(&sessionFilesDB, query); err != nil {
 		return nil, err

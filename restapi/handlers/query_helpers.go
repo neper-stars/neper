@@ -212,6 +212,12 @@ func lastSessionFilesQuery(sessionID string) sq.SelectBuilder {
 		).OrderBy(models.SessionFilesDBYearColumn + " DESC").Limit(1)
 }
 
+// lockLastSessionFilesQuery is like lastSessionFilesQuery, for those who change the orders:
+// all of them are in a single column, a concurrent change would be lost without a lock.
+func lockLastSessionFilesQuery(sessionID string) sq.SelectBuilder {
+	return lastSessionFilesQuery(sessionID).Suffix("FOR UPDATE")
+}
+
 // allOrdersSubmitted returns true if the turn can be generated: nobody has to submit
 // orders anymore. The game engine plays the bots and the players under AI control.
 func allOrdersSubmitted(sessionFiles models.SessionFilesDB, players []models.SessionPlayerRaceDB) bool {
