@@ -623,7 +623,7 @@ func init() {
     },
     "/v1/sessions/{session_id}/backup": {
       "get": {
-        "description": "Returns a ZIP file containing all historic game files for a session.\n\nFor regular players (session members):\n- Gets their own turn files (.mN) for all years\n- Gets universe files (.xy) for all years\n- Gets their race file (.rN)\n- Files are named with year suffix: game-2400.m1, game-2401.m1, etc.\n\nFor session managers and global managers:\n- Gets ALL files including host files (.hst)\n- Gets ALL player turn files (.mN for all players)\n- Gets ALL race files (.rN for all players)\n- Gets universe files (.xy) for all years\n- Files are named with year suffix\n\nThe session must be started (have at least one turn generated) for this endpoint to work.\n",
+        "description": "Returns a ZIP file containing all historic game files for a session.\n\nWhile the game is running, players only get their own side, even if they are managers:\n- Gets their own turn files (.mN) for all years\n- Gets universe files (.xy) for all years\n- Gets their race file (.rN)\n\nWhen the session is archived (the game is finished), all players and managers get\neverything. Managers who do not play in the session get it at any time:\n- Gets ALL files including host files (.hst)\n- Gets ALL player turn files (.mN for all players)\n- Gets ALL race files (.rN for all players)\n- Gets universe files (.xy) for all years\n\nFiles are named with year suffix: game-2400.m1, game-2401.m1, etc.\n\nThe session must be started (have at least one turn generated) for this endpoint to work.\n",
         "produces": [
           "application/zip"
         ],
@@ -2799,7 +2799,7 @@ func init() {
     },
     "/v1/sessions/{session_id}/backup": {
       "get": {
-        "description": "Returns a ZIP file containing all historic game files for a session.\n\nFor regular players (session members):\n- Gets their own turn files (.mN) for all years\n- Gets universe files (.xy) for all years\n- Gets their race file (.rN)\n- Files are named with year suffix: game-2400.m1, game-2401.m1, etc.\n\nFor session managers and global managers:\n- Gets ALL files including host files (.hst)\n- Gets ALL player turn files (.mN for all players)\n- Gets ALL race files (.rN for all players)\n- Gets universe files (.xy) for all years\n- Files are named with year suffix\n\nThe session must be started (have at least one turn generated) for this endpoint to work.\n",
+        "description": "Returns a ZIP file containing all historic game files for a session.\n\nWhile the game is running, players only get their own side, even if they are managers:\n- Gets their own turn files (.mN) for all years\n- Gets universe files (.xy) for all years\n- Gets their race file (.rN)\n\nWhen the session is archived (the game is finished), all players and managers get\neverything. Managers who do not play in the session get it at any time:\n- Gets ALL files including host files (.hst)\n- Gets ALL player turn files (.mN for all players)\n- Gets ALL race files (.rN for all players)\n- Gets universe files (.xy) for all years\n\nFiles are named with year suffix: game-2400.m1, game-2401.m1, etc.\n\nThe session must be started (have at least one turn generated) for this endpoint to work.\n",
         "produces": [
           "application/zip"
         ],

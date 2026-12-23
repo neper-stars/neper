@@ -37,8 +37,8 @@ func TestHistoricBackupHandler(t *testing.T) {
 
 	handler := NewHistoricBackupHandler(&log, testdb.DB)
 
-	t.Run("session_manager_gets_all_files", func(t *testing.T) {
-		// Merry is the session manager
+	t.Run("manager_who_plays_gets_only_own_files", func(t *testing.T) {
+		// Merry is the session manager and player 1
 		merryPrincipal := &models.Principal{
 			StandardClaims: jwt.StandardClaims{
 				Subject:   "merryID",
@@ -59,25 +59,18 @@ func TestHistoricBackupHandler(t *testing.T) {
 		zipReader, err := zip.NewReader(bytes.NewReader(result.ZipData.Bytes()), int64(result.ZipData.Len()))
 		require.NoError(t, err)
 
-		// Manager should get all files
+		// Being a manager must not help to cheat while the game is running
 		fileNames := make(map[string]bool)
 		for _, f := range zipReader.File {
 			fileNames[f.Name] = true
 		}
 
-		// Manager gets host file
-		require.True(t, fileNames["game-2400.hst"], "manager should get host file")
-		// Manager gets universe file
-		require.True(t, fileNames["game-2400.xy"], "manager should get universe file")
-		// Manager gets all turn files
-		require.True(t, fileNames["game-2400.m1"], "manager should get player 1 turn file")
-		require.True(t, fileNames["game-2400.m2"], "manager should get player 2 turn file")
-		// Manager gets all race files
-		require.True(t, fileNames["game.r1"], "manager should get player 1 race file")
-		require.True(t, fileNames["game.r2"], "manager should get player 2 race file")
+		require.Equal(t, map[string]bool{
+			"game-2400.xy": true, "game-2400.m1": true, "game.r1": true,
+		}, fileNames)
 	})
 
-	t.Run("global_manager_gets_all_files", func(t *testing.T) {
+	t.Run("manager_who_does_not_play_gets_all_files", func(t *testing.T) {
 		globalManagerPrincipal := &models.Principal{
 			StandardClaims: jwt.StandardClaims{
 				Subject:   "someOtherUserID",
@@ -143,6 +136,32 @@ func TestHistoricBackupHandler(t *testing.T) {
 		// Regular player gets only their own race file (player 2 = .r2)
 		require.False(t, fileNames["game.r1"], "regular player should NOT get other player's race file")
 		require.True(t, fileNames["game.r2"], "regular player should get their own race file")
+	})
+
+	t.Run("everyone_gets_all_files_when_archived", func(t *testing.T) {
+		setState := func(state string) {
+			_, err := testdb.Exec("UPDATE session SET state = $1 WHERE id = 'merryvsgollumID'", state)
+			require.NoError(t, err)
+		}
+		setState(models.SessionStateArchived)
+		defer setState(models.SessionStateStarted)
+
+		for _, userID := range []string{"merryID", "gollumID"} {
+			result, err := handler.handle(ctx, operations.HistoricBackupParams{SessionID: "merryvsgollumID"}, &models.Principal{
+				StandardClaims: jwt.StandardClaims{Subject: userID, ExpiresAt: time.Now().Add(time.Minute).Unix()},
+			})
+			require.NoError(t, err)
+			zipReader, err := zip.NewReader(bytes.NewReader(result.ZipData.Bytes()), int64(result.ZipData.Len()))
+			require.NoError(t, err)
+			fileNames := make(map[string]bool)
+			for _, f := range zipReader.File {
+				fileNames[f.Name] = true
+			}
+			require.Equal(t, map[string]bool{
+				"game-2400.xy": true, "game-2400.hst": true, "game-2400.m1": true, "game-2400.m2": true,
+				"game.r1": true, "game.r2": true,
+			}, fileNames, userID)
+		}
 	})
 
 	t.Run("non_member_gets_forbidden", func(t *testing.T) {

@@ -936,18 +936,19 @@ paths:
       description: |
         Returns a ZIP file containing all historic game files for a session.
 
-        For regular players (session members):
+        While the game is running, players only get their own side, even if they are managers:
         - Gets their own turn files (.mN) for all years
         - Gets universe files (.xy) for all years
         - Gets their race file (.rN)
-        - Files are named with year suffix: game-2400.m1, game-2401.m1, etc.
 
-        For session managers and global managers:
+        When the session is archived (the game is finished), all players and managers get
+        everything. Managers who do not play in the session get it at any time:
         - Gets ALL files including host files (.hst)
         - Gets ALL player turn files (.mN for all players)
         - Gets ALL race files (.rN for all players)
         - Gets universe files (.xy) for all years
-        - Files are named with year suffix
+
+        Files are named with year suffix: game-2400.m1, game-2401.m1, etc.
 
         The session must be started (have at least one turn generated) for this endpoint to work.
       produces:

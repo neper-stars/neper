@@ -40,10 +40,10 @@ type BackupResult struct {
 	SessionID string
 }
 
-// playerContext holds information about the player's role in the session
+// playerContext tells what the user can see of the history
 type playerContext struct {
-	isManager   bool
-	playerOrder int64
+	seesAll     bool  // files of all players and host files
+	playerOrder int64 // own files, when seesAll is false
 }
 
 func (h *HistoricBackupHandler) handle(
@@ -66,12 +66,6 @@ func (h *HistoricBackupHandler) handle(
 		return nil, errs.ErrForbidden
 	}
 
-	// Get player context (manager status, player order)
-	pCtx, err := h.getPlayerContext(sqlH, params.SessionID, principal)
-	if err != nil {
-		return nil, err
-	}
-
 	// Get session to check if started
 	var sessionDB models.SessionDB
 	if err := sqlH.GetByPKey(&sessionDB, params.SessionID); err != nil {
@@ -86,6 +80,12 @@ func (h *HistoricBackupHandler) handle(
 		return nil, errs.NewErrSessionNotStarted("session has not started yet")
 	}
 
+	// Get player context (sees all files or only their own)
+	pCtx, err := h.getPlayerContext(sqlH, &sessionDB, principal)
+	if err != nil {
+		return nil, err
+	}
+
 	// Get all session files ordered by year
 	allSessionFiles, err := h.getAllSessionFiles(ctx, sqlH, params.SessionID)
 	if err != nil {
@@ -93,13 +93,13 @@ func (h *HistoricBackupHandler) handle(
 	}
 
 	// Get race files for the session
-	raceFiles, err := h.getSessionRaceFiles(ctx, sqlH, params.SessionID, pCtx.isManager, principal.Subject)
+	raceFiles, err := h.getSessionRaceFiles(ctx, sqlH, params.SessionID, pCtx.seesAll, principal.Subject)
 	if err != nil {
 		return nil, err
 	}
 
 	// Create ZIP file
-	zipBuffer, err := h.createZipArchive(allSessionFiles, raceFiles, pCtx.isManager, pCtx.playerOrder)
+	zipBuffer, err := h.createZipArchive(allSessionFiles, raceFiles, pCtx.seesAll, pCtx.playerOrder)
 	if err != nil {
 		return nil, err
 	}
@@ -175,33 +175,27 @@ func (h *HistoricBackupHandler) Authorize(
 	return true, nil
 }
 
-// getPlayerContext returns the player's role and order in the session
+// getPlayerContext returns what the user can see of the history
 func (h *HistoricBackupHandler) getPlayerContext(
-	sqlH database.SQLHelper, sessionID string, principal *models.Principal,
+	sqlH database.SQLHelper, session *models.SessionDB, principal *models.Principal,
 ) (playerContext, error) {
-	if principal.IsGlobalManager {
-		return playerContext{isManager: true, playerOrder: -1}, nil
+	if session.State == models.SessionStateArchived {
+		// The game is finished, there is nothing to hide anymore
+		return playerContext{seesAll: true}, nil
 	}
 
-	// Check if user is a session manager
-	var rel models.UserProfileSessionRelDB
-	query := userProfileSessionRelationQuery(principal.Subject, sessionID)
-	if err := sqlH.Get(&rel, query); err != nil {
-		return playerContext{}, err
-	}
-
-	if rel.IsManager {
-		return playerContext{isManager: true, playerOrder: -1}, nil
-	}
-
-	// Get their player order
 	var spr models.SessionPlayerRaceDB
-	sprQuery := sessionPlayerRaceQuery(principal.Subject, sessionID)
+	sprQuery := sessionPlayerRaceQuery(principal.Subject, session.ID)
 	if err := sqlH.Get(&spr, sprQuery); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			// Only managers are authorized without being a player
+			return playerContext{seesAll: true}, nil
+		}
 		return playerContext{}, err
 	}
 
-	return playerContext{isManager: false, playerOrder: spr.PlayerOrder}, nil
+	// Managers who play would cheat with the files of the others
+	return playerContext{seesAll: false, playerOrder: spr.PlayerOrder}, nil
 }
 
 // getAllSessionFiles retrieves all session files for all years, ordered by year ASC
@@ -235,7 +229,7 @@ type raceFileInfo struct {
 
 // getSessionRaceFiles retrieves race files for players in the session
 func (h *HistoricBackupHandler) getSessionRaceFiles(
-	ctx context.Context, sqlH database.SQLHelper, sessionID string, isManager bool, userProfileID string,
+	ctx context.Context, sqlH database.SQLHelper, sessionID string, seesAll bool, userProfileID string,
 ) ([]raceFileInfo, error) {
 	// Get session player races
 	query := database.SQ.
@@ -256,8 +250,8 @@ func (h *HistoricBackupHandler) getSessionRaceFiles(
 			continue // Bots don't have user-uploaded race files
 		}
 
-		// If not manager, only get the user's own race
-		if !isManager && spr.UserProfileID != userProfileID {
+		// Without access to everything, only get the user's own race
+		if !seesAll && spr.UserProfileID != userProfileID {
 			continue
 		}
 
@@ -284,7 +278,7 @@ func (h *HistoricBackupHandler) getSessionRaceFiles(
 func (h *HistoricBackupHandler) createZipArchive(
 	sessionFiles []models.SessionFilesDB,
 	raceFiles []raceFileInfo,
-	isManager bool,
+	seesAll bool,
 	playerOrder int64,
 ) (*bytes.Buffer, error) {
 	buf := new(bytes.Buffer)
@@ -300,8 +294,8 @@ func (h *HistoricBackupHandler) createZipArchive(
 			}
 		}
 
-		// Host file (.hst) - managers only
-		if isManager && sf.HostFile != "" {
+		// Host file (.hst) - it has the secrets of all players
+		if seesAll && sf.HostFile != "" {
 			if err := h.addFileToZip(zw, fmt.Sprintf("game-%d.hst", year), sf.HostFile); err != nil {
 				return nil, err
 			}
@@ -312,8 +306,8 @@ func (h *HistoricBackupHandler) createZipArchive(
 			if turn.B64Data == "" {
 				continue
 			}
-			// Managers get all turns, regular players only get their own
-			if isManager || int64(idx) == playerOrder {
+			// Players only get their own turns until the game is archived
+			if seesAll || int64(idx) == playerOrder {
 				filename := fmt.Sprintf("game-%d.m%d", year, idx+1)
 				if err := h.addFileToZip(zw, filename, turn.B64Data); err != nil {
 					return nil, err
