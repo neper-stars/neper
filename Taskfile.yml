@@ -21,7 +21,7 @@ vars:
   NODE_BIN: "{{.ROOTDIR}}/node_modules/.bin"
   ELM: "{{.NODE_BIN}}/elm"
   UGLIFYJS: "{{.NODE_BIN}}/uglifyjs"
-  GOLANGCI_LINT_VERSION: v2.7.2
+  GOLANGCI_LINT_VERSION: v2.15.0
   GOLANGCI_LINT_BASE: tools/bin/golangci-lint
   GOLANGCI_LINT_BIN: "{{.GOLANGCI_LINT_BASE}}-{{.GOLANGCI_LINT_VERSION}}"
   GOLANGCI_LINT_ARGS:
@@ -77,14 +77,14 @@ tasks:
   fetch-govulncheck:
     desc: fetch govulncheck
     cmds:
-      - go install golang.org/x/vuln/cmd/govulncheck@latest
+      - go install golang.org/x/vuln/cmd/govulncheck@v1.11.0
 
   fetch-cover-cobertura:
     run: once
     desc: Install cover tools
     cmds:
       - task: go-install
-        vars: {REPO: github.com/t-yuki/gocover-cobertura@latest}
+        vars: {REPO: github.com/t-yuki/gocover-cobertura@v0.0.0-20180217150009-aaee18c8195c}
     status:
       - test -x $(which gocover-cobertura)
 

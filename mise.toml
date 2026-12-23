@@ -2,12 +2,12 @@
 _.path = ["./node_modules/.bin", "./tools/bin"]
 
 [tools]
-golangci-lint = "2.7.2"
-node = "lts"
-"asdf:pdemagny/asdf-changie" = "latest"
-"flyctl" = "latest"
-"vendir" = "latest"
-"jq" = "latest"
+golangci-lint = "2.15.0"
+node = "26.13.0"
+"asdf:pdemagny/asdf-changie" = "1.27.0"
+"flyctl" = "0.5.39"
+"vendir" = "0.44.0"
+"jq" = "1.8.1"
 
 [shell_alias]
 fly = "flyctl"
@@ -69,14 +69,14 @@ go tool cover -html=tests-coverage.out -o tests-coverage.html
 # Fetch govulncheck
 [tasks.fetch-govulncheck]
 description = "Fetch govulncheck"
-run = "go install golang.org/x/vuln/cmd/govulncheck@latest"
+run = "go install golang.org/x/vuln/cmd/govulncheck@v1.11.0"
 
 # Fetch cover cobertura
 [tasks.fetch-cover-cobertura]
 description = "Install cover tools"
 run = """
 if ! command -v gocover-cobertura &> /dev/null; then
-  go install github.com/t-yuki/gocover-cobertura@latest
+  go install github.com/t-yuki/gocover-cobertura@v0.0.0-20180217150009-aaee18c8195c
 fi
 """
 
