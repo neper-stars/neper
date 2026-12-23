@@ -910,6 +910,10 @@ paths:
         universe file (.xy), all player turn files (.mN), and all order files (.xN).
         This endpoint is restricted to session managers and global managers only.
         Regular players should use the /turn/latest endpoint to get their own turn file.
+
+        Until the session is archived, all members of the session are informed of each download:
+        they receive a file_access notification, and find it in /file_accesses. Clients should
+        warn the manager before calling this.
       parameters:
         - name: "session_id"
           in: "path"
@@ -926,6 +930,32 @@ paths:
           $ref: "#/responses/forbidden"
         404:
           $ref: "#/responses/notfound"
+        default:
+          $ref: "#/responses/default"
+
+  /v1/sessions/{session_id}/file_accesses:
+    get:
+      operationId: fileAccessesList
+      summary: "know who downloaded the files of all players"
+      description: |
+        Returns each download of the files of all players by a manager while the game was running,
+        the last one first. All members of the session can read this, and global managers.
+      parameters:
+        - name: "session_id"
+          in: "path"
+          type: "string"
+          required: true
+      responses:
+        200:
+          description: "the downloads, the last one first"
+          schema:
+            type: array
+            items:
+              $ref: "neper-types.yaml#/definitions/file_access"
+        401:
+          $ref: "#/responses/unauthorized"
+        403:
+          $ref: "#/responses/forbidden"
         default:
           $ref: "#/responses/default"
 
@@ -947,6 +977,9 @@ paths:
         - Gets ALL player turn files (.mN for all players)
         - Gets ALL race files (.rN for all players)
         - Gets universe files (.xy) for all years
+
+        When managers get everything before the session is archived, all members of the session
+        are informed like with /files.
 
         Files are named with year suffix: game-2400.m1, game-2401.m1, etc.
 
@@ -1068,6 +1101,32 @@ paths:
           $ref: "#/responses/unauthorized"
         403:
           $ref: "#/responses/forbidden"
+        default:
+          $ref: "#/responses/default"
+
+  /v1/sessions/{session_id}/turn/latest/failure:
+    get:
+      operationId: turnLatestFailureGet
+      summary: "know why the current turn could not be generated (managers only)"
+      description: |
+        Same as /turn/{year}/failure for the current turn. Managers who do not play need it: they
+        have no turn to know the year, and all players are informed when they use /files.
+      parameters:
+        - name: "session_id"
+          in: "path"
+          type: "string"
+          required: true
+      responses:
+        200:
+          description: "the last failure of the current turn"
+          schema:
+            $ref: "neper-types.yaml#/definitions/turn_failure"
+        401:
+          $ref: "#/responses/unauthorized"
+        403:
+          $ref: "#/responses/forbidden"
+        404:
+          $ref: "#/responses/notfound"
         default:
           $ref: "#/responses/default"
 

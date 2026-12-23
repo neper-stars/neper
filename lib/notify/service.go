@@ -200,6 +200,12 @@ func (s *Service) PublishTurnUnblocked(sessionID string, year int64) error {
 	})
 }
 
+// PublishFileAccess is a convenience method for managers who download the files of all players
+// All members of the session receive it
+func (s *Service) PublishFileAccess(sessionID string, meta FileAccessMeta) error {
+	return s.PublishWithMetadata(ResourceChangeTypeFileAccess, sessionID, ResourceChangeActionCreated, meta)
+}
+
 // PublishOrderStatusUpdate is a convenience method for order status updates
 // This is sent when a player submits their orders for a turn
 func (s *Service) PublishOrderStatusUpdate(sessionID string, year int64) error {

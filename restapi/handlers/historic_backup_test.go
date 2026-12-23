@@ -15,6 +15,7 @@ import (
 
 	"github.com/neper-stars/neper/fixtures"
 	errs "github.com/neper-stars/neper/lib/errors"
+	"github.com/neper-stars/neper/lib/notify"
 	"github.com/neper-stars/neper/migration"
 	"github.com/neper-stars/neper/models"
 	"github.com/neper-stars/neper/restapi/operations"
@@ -35,7 +36,7 @@ func TestHistoricBackupHandler(t *testing.T) {
 	fixtures.LoadFixtureFile(t, syncWorker, "fixtures/merryvsgollum_turn0_files.json")
 	fixtures.LoadFixtureFile(t, syncWorker, "fixtures/merryvsgollum_started.json")
 
-	handler := NewHistoricBackupHandler(&log, testdb.DB)
+	handler := NewHistoricBackupHandler(&log, testdb.DB, notify.NewTestNotifyService(&log))
 
 	t.Run("manager_who_plays_gets_only_own_files", func(t *testing.T) {
 		// Merry is the session manager and player 1

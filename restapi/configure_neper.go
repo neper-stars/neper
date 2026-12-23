@@ -216,9 +216,11 @@ func ConfigureAPI(api *operations.NeperAPI, server *orusapi.Server, config Confi
 	// turn latest (get the most recent turn for a session)
 	api.TurnLatestHandler = handlers.NewTurnLatestHandler(&config.Log, config.DB)
 	// session files get (managers only - returns all files including host file)
-	api.SessionFilesGetHandler = handlers.NewSessionFilesGetHandler(&config.Log, config.DB)
+	api.SessionFilesGetHandler = handlers.NewSessionFilesGetHandler(&config.Log, config.DB, config.NotifyService)
+	api.FileAccessesListHandler = handlers.NewFileAccessesListHandler(config.DB)
 	// why a turn could not be generated (managers only)
 	api.TurnFailureGetHandler = handlers.NewTurnFailureGetHandler(config.DB)
+	api.TurnLatestFailureGetHandler = handlers.NewTurnLatestFailureGetHandler(config.DB)
 
 	turnSubmitter := sessionSubmitter.NewSessionSubmitter(&config.Log, config.NatsClientConn)
 	// discard the orders blocking a turn and try again (managers only)
@@ -244,7 +246,7 @@ func ConfigureAPI(api *operations.NeperAPI, server *orusapi.Server, config Confi
 	api.DownloadStarsExeHandler = handlers.NewDownloadStarsExeHandler(&config.Log)
 
 	// Historic Backup
-	api.HistoricBackupHandler = handlers.NewHistoricBackupHandler(&config.Log, config.DB)
+	api.HistoricBackupHandler = handlers.NewHistoricBackupHandler(&config.Log, config.DB, config.NotifyService)
 
 	if server.Prometheus {
 		api.PrometheusInstrumentHandlers()

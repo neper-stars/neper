@@ -40,6 +40,10 @@ universe file (.xy), all player turn files (.mN), and all order files (.xN).
 This endpoint is restricted to session managers and global managers only.
 Regular players should use the /turn/latest endpoint to get their own turn file.
 
+Until the session is archived, all members of the session are informed of each download:
+they receive a file_access notification, and find it in /file_accesses. Clients should
+warn the manager before calling this.
+
 
 */
 type SessionFilesGet struct {

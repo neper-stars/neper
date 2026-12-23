@@ -16,6 +16,10 @@ func RegisterPrometheus(reg prometheus.Registerer) {
 		downloadStarsExeHandlerInFlight,
 	)
 	reg.MustRegister(
+		fileAccessesListHandlerDuration,
+		fileAccessesListHandlerInFlight,
+	)
+	reg.MustRegister(
 		gameCreateHandlerDuration,
 		gameCreateHandlerInFlight,
 	)
@@ -182,6 +186,10 @@ func RegisterPrometheus(reg prometheus.Registerer) {
 	reg.MustRegister(
 		turnLatestHandlerDuration,
 		turnLatestHandlerInFlight,
+	)
+	reg.MustRegister(
+		turnLatestFailureGetHandlerDuration,
+		turnLatestFailureGetHandlerInFlight,
 	)
 	reg.MustRegister(
 		turnSubmitHandlerDuration,

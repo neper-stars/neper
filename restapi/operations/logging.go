@@ -33,6 +33,10 @@ func (o *NeperAPI) LoggingInstrumentHandlers() {
 		"", "downloadStarsExe",
 	)(o.handlers["GET"]["/v1/downloads/stars.exe"])
 
+	o.handlers["GET"]["/v1/sessions/{session_id}/file_accesses"] = LogOperation(
+		"", "fileAccessesList",
+	)(o.handlers["GET"]["/v1/sessions/{session_id}/file_accesses"])
+
 	o.handlers["POST"]["/v1/sessions/{session_id}/game"] = LogOperation(
 		"", "gameCreate",
 	)(o.handlers["POST"]["/v1/sessions/{session_id}/game"])
@@ -200,6 +204,10 @@ func (o *NeperAPI) LoggingInstrumentHandlers() {
 	o.handlers["GET"]["/v1/sessions/{session_id}/turn/latest"] = LogOperation(
 		"", "turnLatest",
 	)(o.handlers["GET"]["/v1/sessions/{session_id}/turn/latest"])
+
+	o.handlers["GET"]["/v1/sessions/{session_id}/turn/latest/failure"] = LogOperation(
+		"", "turnLatestFailureGet",
+	)(o.handlers["GET"]["/v1/sessions/{session_id}/turn/latest/failure"])
 
 	o.handlers["PUT"]["/v1/sessions/{session_id}/turn/{year}"] = LogOperation(
 		"", "turnSubmit",

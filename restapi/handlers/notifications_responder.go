@@ -247,6 +247,9 @@ func (r *NotificationsResponder) canAccess(ctx context.Context, change *notify.R
 	case notify.ResourceChangeTypeTurnFailure:
 		// The reasons of a turn failure are only for session managers
 		return IsSessionManager(sqlH, r.principal.Subject, resourceID)
+	case notify.ResourceChangeTypeFileAccess:
+		// All members must know who got the files of all players
+		return IsSessionMember(sqlH, r.principal.Subject, resourceID)
 	default:
 		return false, nil
 	}

@@ -10,6 +10,7 @@ type NotifyService interface {
 	PublishPlayerControlUpdate(sessionID string, playerOrder int64, aiControlType *string) error
 	PublishOrderStatusUpdate(sessionID string, year int64) error
 	PublishTurnUnblocked(sessionID string, year int64) error
+	PublishFileAccess(sessionID string, meta FileAccessMeta) error
 }
 
 // TestNotifyService does not send any messages but keeps them
@@ -67,6 +68,11 @@ func (s *TestNotifyService) PublishTurnUnblocked(sessionID string, year int64) e
 	return s.PublishWithMetadata(ResourceChangeTypeTurnFailure, sessionID, ResourceChangeActionDeleted, TurnFailureMeta{
 		Year: year,
 	})
+}
+
+// PublishFileAccess records the download of the files of all players
+func (s *TestNotifyService) PublishFileAccess(sessionID string, meta FileAccessMeta) error {
+	return s.PublishWithMetadata(ResourceChangeTypeFileAccess, sessionID, ResourceChangeActionCreated, meta)
 }
 
 // Clear resets the messages slice

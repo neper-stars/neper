@@ -117,6 +117,54 @@ func (j Join) Sql() string {
 const (
 	// table and column names
 
+	// FileAccessAllYearsColumn is the name of the column containing field "AllYears" data
+	FileAccessAllYearsColumn = "all_years"
+
+	// FileAccessCreatedAtColumn is the name of the column containing field "CreatedAt" data
+	FileAccessCreatedAtColumn = "created_at"
+
+	// FileAccessIDColumn is the name of the column containing field "ID" data
+	FileAccessIDColumn = "id"
+
+	// FileAccessNicknameColumn is the name of the column containing field "Nickname" data
+	FileAccessNicknameColumn = "nickname"
+
+	// FileAccessSessionIDColumn is the name of the column containing field "SessionID" data
+	FileAccessSessionIDColumn = "session_id"
+
+	// FileAccessUserProfileIDColumn is the name of the column containing field "UserProfileID" data
+	FileAccessUserProfileIDColumn = "user_profile_id"
+
+	// FileAccessYearColumn is the name of the column containing field "Year" data
+	FileAccessYearColumn = "year"
+
+	// FileAccessDBTable is the name of the table where FileAccessDB are stored
+	FileAccessDBTable = "file_access"
+
+	// FileAccessDBPKeyColumn is the name of the primary key
+	FileAccessDBPKeyColumn = FileAccessDBIDColumn
+
+	// FileAccessDBAllYearsColumn is the name of the column containing field "AllYears" data
+	FileAccessDBAllYearsColumn = "all_years"
+
+	// FileAccessDBCreatedAtColumn is the name of the column containing field "CreatedAt" data
+	FileAccessDBCreatedAtColumn = "created_at"
+
+	// FileAccessDBIDColumn is the name of the column containing field "ID" data
+	FileAccessDBIDColumn = "id"
+
+	// FileAccessDBNicknameColumn is the name of the column containing field "Nickname" data
+	FileAccessDBNicknameColumn = "nickname"
+
+	// FileAccessDBSessionIDColumn is the name of the column containing field "SessionID" data
+	FileAccessDBSessionIDColumn = "session_id"
+
+	// FileAccessDBUserProfileIDColumn is the name of the column containing field "UserProfileID" data
+	FileAccessDBUserProfileIDColumn = "user_profile_id"
+
+	// FileAccessDBYearColumn is the name of the column containing field "Year" data
+	FileAccessDBYearColumn = "year"
+
 	// InvitationIDColumn is the name of the column containing field "ID" data
 	InvitationIDColumn = "id"
 
@@ -682,6 +730,7 @@ const (
 var (
 	// DBAllTables is the list of all the database table names
 	DBAllTables = []string{
+		FileAccessDBTable,
 		InvitationDBTable,
 		RaceDBTable,
 		RulesetDBTable,
@@ -693,6 +742,31 @@ var (
 		UserProfileDBTable,
 		UserProfileSessionRelDBTable,
 	}
+	// FileAccessColumns is the list of the columns for the FileAccess structure
+	FileAccessColumns = []string{
+		FileAccessAllYearsColumn,
+		FileAccessCreatedAtColumn,
+		FileAccessIDColumn,
+		FileAccessNicknameColumn,
+		FileAccessSessionIDColumn,
+		FileAccessUserProfileIDColumn,
+		FileAccessYearColumn,
+	}
+	// FileAccessDBDataColumns is the list of the columns for the FileAccessDB structure, expect its primary key
+	FileAccessDBDataColumns = []string{
+		FileAccessDBAllYearsColumn,
+		FileAccessDBCreatedAtColumn,
+		FileAccessDBNicknameColumn,
+		FileAccessDBSessionIDColumn,
+		FileAccessDBUserProfileIDColumn,
+		FileAccessDBYearColumn,
+	}
+
+	// FileAccessDBColumns is the list of the columns for the FileAccessDB structure
+	FileAccessDBColumns = append(
+		[]string{FileAccessDBIDColumn},
+		FileAccessDBDataColumns...,
+	)
 	// InvitationColumns is the list of the columns for the Invitation structure
 	InvitationColumns = []string{
 		InvitationIDColumn,
@@ -977,6 +1051,210 @@ var (
 		sessionPlayerInfoRaceNameColumn,
 	}
 )
+
+// Columns returns the database table column names
+func (s FileAccess) Columns() []string {
+	return FileAccessColumns
+}
+
+// Values returns the values for a list of columns. If a column does not exits,
+// the corresponding value is left empty
+func (s FileAccess) Values(columns ...string) []interface{} {
+	values := make([]interface{}, len(columns))
+	for i, column := range columns {
+		switch column {
+		case "all_years":
+			values[i] = s.AllYears
+		case "created_at":
+			values[i] = s.CreatedAt
+		case "id":
+			values[i] = s.ID
+		case "nickname":
+			values[i] = s.Nickname
+		case "session_id":
+			values[i] = s.SessionID
+		case "user_profile_id":
+			values[i] = s.UserProfileID
+		case "year":
+			values[i] = s.Year
+		}
+	}
+	return values
+}
+
+// ValuesMap returns the values map for a list of columns. If a column does not
+// exits, the corresponding value is left empty
+func (s FileAccess) ValuesMap(columns ...string) map[string]interface{} {
+	values := make(map[string]interface{})
+	for _, column := range columns {
+		switch column {
+		case "all_years":
+			values["all_years"] = s.AllYears
+		case "created_at":
+			values["created_at"] = s.CreatedAt
+		case "id":
+			values["id"] = s.ID
+		case "nickname":
+			values["nickname"] = s.Nickname
+		case "session_id":
+			values["session_id"] = s.SessionID
+		case "user_profile_id":
+			values["user_profile_id"] = s.UserProfileID
+		case "year":
+			values["year"] = s.Year
+		}
+	}
+	return values
+}
+
+// Table returns the database table name
+func (s FileAccessDB) Table() string {
+	return FileAccessDBTable
+}
+
+// PKeyColumn returns the database table primary key column name
+func (s FileAccessDB) PKeyColumn() string {
+	return FileAccessDBPKeyColumn
+}
+
+// Columns returns the database table column names
+func (s FileAccessDB) Columns(withPKey bool) []string {
+	if withPKey {
+		return FileAccessDBColumns
+	}
+	return FileAccessDBDataColumns
+}
+
+// Values returns the values for a list of columns. If a column does not exits,
+// the corresponding value is left empty
+func (s FileAccessDB) Values(columns ...string) []interface{} {
+	values := make([]interface{}, len(columns))
+	for i, column := range columns {
+		switch column {
+		case "all_years":
+			values[i] = s.AllYears
+		case "created_at":
+			values[i] = s.CreatedAt
+		case "id":
+			values[i] = s.ID
+		case "nickname":
+			values[i] = s.Nickname
+		case "session_id":
+			values[i] = s.SessionID
+		case "user_profile_id":
+			values[i] = s.UserProfileID
+		case "year":
+			values[i] = s.Year
+		}
+	}
+	return values
+}
+
+// ValuesMap returns the values map for a list of columns. If a column does not
+// exits, the corresponding value is left empty
+func (s FileAccessDB) ValuesMap(columns ...string) map[string]interface{} {
+	values := make(map[string]interface{})
+	for _, column := range columns {
+		switch column {
+		case "all_years":
+			values["all_years"] = s.AllYears
+		case "created_at":
+			values["created_at"] = s.CreatedAt
+		case "id":
+			values["id"] = s.ID
+		case "nickname":
+			values["nickname"] = s.Nickname
+		case "session_id":
+			values["session_id"] = s.SessionID
+		case "user_profile_id":
+			values["user_profile_id"] = s.UserProfileID
+		case "year":
+			values["year"] = s.Year
+		}
+	}
+	return values
+}
+
+func NewFileAccessDBTableSchema() *FileAccessDBTableSchema {
+	t := FileAccessDBTableSchema{}
+	t.AllYears = NewColumn(&t, "all_years")
+	t.CreatedAt = NewColumn(&t, "created_at")
+	t.ID = NewColumn(&t, "id")
+	t.Nickname = NewColumn(&t, "nickname")
+	t.SessionID = NewColumn(&t, "session_id")
+	t.UserProfileID = NewColumn(&t, "user_profile_id")
+	t.Year = NewColumn(&t, "year")
+	return &t
+}
+
+type FileAccessDBTableSchema struct {
+	alias         string
+	AllYears      Column
+	CreatedAt     Column
+	ID            Column
+	Nickname      Column
+	SessionID     Column
+	UserProfileID Column
+	Year          Column
+}
+
+// Columns returns the database table column names
+func (t FileAccessDBTableSchema) Columns(withPKey bool) []string {
+	if withPKey {
+		return FileAccessDBColumns
+	}
+	return FileAccessDBDataColumns
+}
+
+// FQColumns returns the database table column names prefixed with the table alias
+func (t FileAccessDBTableSchema) FQColumns(withPKey bool) []string {
+	var colList []string
+	colList = FileAccessDBDataColumns
+
+	if withPKey {
+		colList = FileAccessDBColumns
+	}
+
+	var cols []string
+	for _, col := range colList {
+		cols = append(cols, t.GetName()+"."+col)
+	}
+	return cols
+}
+
+func (t FileAccessDBTableSchema) As(name string) *FileAccessDBTableSchema {
+	t.alias = name
+	t.AllYears = NewColumn(&t, "all_years")
+	t.CreatedAt = NewColumn(&t, "created_at")
+	t.ID = NewColumn(&t, "id")
+	t.Nickname = NewColumn(&t, "nickname")
+	t.SessionID = NewColumn(&t, "session_id")
+	t.UserProfileID = NewColumn(&t, "user_profile_id")
+	t.Year = NewColumn(&t, "year")
+	return &t
+}
+
+func (t FileAccessDBTableSchema) GetName() string {
+	if t.alias == "" {
+		return FileAccessDBTable
+	}
+	return t.alias
+}
+
+func (t FileAccessDBTableSchema) Sql() string {
+	if t.alias == "" {
+		return FileAccessDBTable
+	}
+	return FileAccessDBTable + " AS " + t.alias
+}
+
+func (t FileAccessDBTableSchema) ToSql() (string, []interface{}, error) {
+	return t.Sql(), nil, nil
+}
+
+func (t FileAccessDBTableSchema) Select() squirrel.SelectBuilder {
+	return squirrel.Select(t.Columns(true)...).From(t.Sql())
+}
 
 // Columns returns the database table column names
 func (s Invitation) Columns() []string {
@@ -3215,6 +3493,7 @@ func (s sessionPlayerInfo) ValuesMap(columns ...string) map[string]interface{} {
 
 func NewDBSchema() *DBSchema {
 	return &DBSchema{
+		FileAccessDB:            NewFileAccessDBTableSchema(),
 		InvitationDB:            NewInvitationDBTableSchema(),
 		RaceDB:                  NewRaceDBTableSchema(),
 		RulesetDB:               NewRulesetDBTableSchema(),
@@ -3229,6 +3508,7 @@ func NewDBSchema() *DBSchema {
 }
 
 type DBSchema struct {
+	FileAccessDB            *FileAccessDBTableSchema
 	InvitationDB            *InvitationDBTableSchema
 	RaceDB                  *RaceDBTableSchema
 	RulesetDB               *RulesetDBTableSchema

@@ -56,6 +56,7 @@ Users only receive notifications for resources they can access:
 | Ruleset           | User can access the session that owns the ruleset |
 | SessionPlayerRace | User is a member of the session                   |
 | TurnFailure       | User is a manager of the session                  |
+| FileAccess        | User is a member of the session                   |
 
 Global managers can see all notifications.
 
@@ -65,6 +66,18 @@ Global managers can see all notifications.
 - `lib/notify/subjects.go` - NATS subject constants
 - `restapi/handlers/notifications_responder.go` - WebSocket responder with access filtering
 - `restapi/handlers/notifications_get.go` - HTTP handler that upgrades to WebSocket
+
+## Files of all players
+
+During the game, a player who sees the files of the others cheats. Managers may need them to
+rescue a game, so they can download them but not secretly: `restapi/handlers/file_access.go`
+stores each download in the `file_access` table and sends a `file_access` notification to all
+members of the session, before giving the files. This applies to `GET /v1/sessions/{session_id}/files`
+and to the complete history of `GET /v1/sessions/{session_id}/backup`. Players read the list at
+`GET /v1/sessions/{session_id}/file_accesses`. When the session is archived the game is finished:
+everyone can download everything, and nobody is informed.
+
+New endpoints that give the files of other players must call `commitFileAccess` too.
 
 ## Orders that block a turn
 

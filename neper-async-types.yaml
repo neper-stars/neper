@@ -26,6 +26,7 @@ definitions:
           - pending_registration
           - player_control
           - turn_failure
+          - file_access
       id:
         type: string
         description: The resource ID
@@ -136,6 +137,29 @@ definitions:
         items:
           type: integer
           format: int64
+
+  file-access-meta:
+    type: object
+    x-go-name: FileAccessMeta
+    description: |
+      Metadata for file_access notifications (action=created). The resource ID is the session ID.
+      Sent to all members of the session when a manager downloads the files of all players while
+      the game is running. All accesses are at /v1/sessions/{session_id}/file_accesses
+    properties:
+      user_profile_id:
+        type: string
+        x-go-name: UserProfileID
+        description: The user profile ID of the manager
+      nickname:
+        type: string
+        description: The nickname of the manager
+      year:
+        type: integer
+        format: int64
+        description: The game year of the last files downloaded
+      all_years:
+        type: boolean
+        description: True when the files of the previous years were downloaded too
 
   registration-approval-meta:
     type: object

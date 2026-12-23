@@ -13,6 +13,7 @@ import (
 
 	"github.com/neper-stars/neper/fixtures"
 	errs "github.com/neper-stars/neper/lib/errors"
+	"github.com/neper-stars/neper/lib/notify"
 	"github.com/neper-stars/neper/migration"
 	"github.com/neper-stars/neper/models"
 	"github.com/neper-stars/neper/restapi/operations"
@@ -32,7 +33,8 @@ func TestSessionFilesGetHandler(t *testing.T) {
 	fixtures.LoadFixtureFile(t, syncWorker, "fixtures/merryvsgollum.json")
 	fixtures.LoadFixtureFile(t, syncWorker, "fixtures/merryvsgollum_turn0_files.json")
 
-	handler := NewSessionFilesGetHandler(&log, testdb.DB)
+	notifications := notify.NewTestNotifyService(&log)
+	handler := NewSessionFilesGetHandler(&log, testdb.DB, notifications)
 
 	t.Run("session_manager_can_get_all_files", func(t *testing.T) {
 		// Merry is the session manager

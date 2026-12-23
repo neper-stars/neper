@@ -12,20 +12,23 @@ import (
 	"orus.io/orus-io/go-orusapi/database"
 
 	errs "github.com/neper-stars/neper/lib/errors"
+	"github.com/neper-stars/neper/lib/notify"
 	"github.com/neper-stars/neper/models"
 	"github.com/neper-stars/neper/restapi/operations"
 )
 
 // NewSessionFilesGetHandler creates a new handler for getting all session files
-func NewSessionFilesGetHandler(log *zerolog.Logger, db *sqlx.DB) *SessionFilesGetHandler {
-	return &SessionFilesGetHandler{db: db, log: log}
+func NewSessionFilesGetHandler(log *zerolog.Logger, db *sqlx.DB, notifyService notify.NotifyService) *SessionFilesGetHandler {
+	return &SessionFilesGetHandler{db: db, log: log, notifyService: notifyService}
 }
 
 // SessionFilesGetHandler handles GET /sessions/{session_id}/files
 // This endpoint is restricted to session managers and global managers only.
+// All players are informed when they use it before the session is archived.
 type SessionFilesGetHandler struct {
-	db  *sqlx.DB
-	log *zerolog.Logger
+	db            *sqlx.DB
+	log           *zerolog.Logger
+	notifyService notify.NotifyService
 }
 
 func (h *SessionFilesGetHandler) handle(
@@ -58,6 +61,16 @@ func (h *SessionFilesGetHandler) handle(
 			return nil, errs.NewErrSomethingNotFound("no session files found for session: " + sessionID)
 		}
 		return nil, err
+	}
+
+	var sessionDB models.SessionDB
+	if err := sqlH.GetByPKey(&sessionDB, sessionID); err != nil {
+		return nil, err
+	}
+	if sessionDB.State != models.SessionStateArchived {
+		if err := commitFileAccess(tx, sqlH, h.notifyService, log, principal, sessionID, sessionFiles.Year, false); err != nil {
+			return nil, err
+		}
 	}
 
 	return &sessionFiles.SessionFiles, nil

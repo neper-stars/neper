@@ -623,7 +623,7 @@ func init() {
     },
     "/v1/sessions/{session_id}/backup": {
       "get": {
-        "description": "Returns a ZIP file containing all historic game files for a session.\n\nWhile the game is running, players only get their own side, even if they are managers:\n- Gets their own turn files (.mN) for all years\n- Gets universe files (.xy) for all years\n- Gets their race file (.rN)\n\nWhen the session is archived (the game is finished), all players and managers get\neverything. Managers who do not play in the session get it at any time:\n- Gets ALL files including host files (.hst)\n- Gets ALL player turn files (.mN for all players)\n- Gets ALL race files (.rN for all players)\n- Gets universe files (.xy) for all years\n\nFiles are named with year suffix: game-2400.m1, game-2401.m1, etc.\n\nThe session must be started (have at least one turn generated) for this endpoint to work.\n",
+        "description": "Returns a ZIP file containing all historic game files for a session.\n\nWhile the game is running, players only get their own side, even if they are managers:\n- Gets their own turn files (.mN) for all years\n- Gets universe files (.xy) for all years\n- Gets their race file (.rN)\n\nWhen the session is archived (the game is finished), all players and managers get\neverything. Managers who do not play in the session get it at any time:\n- Gets ALL files including host files (.hst)\n- Gets ALL player turn files (.mN for all players)\n- Gets ALL race files (.rN for all players)\n- Gets universe files (.xy) for all years\n\nWhen managers get everything before the session is archived, all members of the session\nare informed like with /files.\n\nFiles are named with year suffix: game-2400.m1, game-2401.m1, etc.\n\nThe session must be started (have at least one turn generated) for this endpoint to work.\n",
         "produces": [
           "application/zip"
         ],
@@ -665,9 +665,44 @@ func init() {
         }
       }
     },
+    "/v1/sessions/{session_id}/file_accesses": {
+      "get": {
+        "description": "Returns each download of the files of all players by a manager while the game was running,\nthe last one first. All members of the session can read this, and global managers.\n",
+        "summary": "know who downloaded the files of all players",
+        "operationId": "fileAccessesList",
+        "parameters": [
+          {
+            "type": "string",
+            "name": "session_id",
+            "in": "path",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "the downloads, the last one first",
+            "schema": {
+              "type": "array",
+              "items": {
+                "$ref": "neper-types.yaml#/definitions/file_access"
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/responses/unauthorized"
+          },
+          "403": {
+            "$ref": "#/responses/forbidden"
+          },
+          "default": {
+            "$ref": "#/responses/default"
+          }
+        }
+      }
+    },
     "/v1/sessions/{session_id}/files": {
       "get": {
-        "description": "Returns all session files for the current/latest turn including the host file (.hst),\nuniverse file (.xy), all player turn files (.mN), and all order files (.xN).\nThis endpoint is restricted to session managers and global managers only.\nRegular players should use the /turn/latest endpoint to get their own turn file.\n",
+        "description": "Returns all session files for the current/latest turn including the host file (.hst),\nuniverse file (.xy), all player turn files (.mN), and all order files (.xN).\nThis endpoint is restricted to session managers and global managers only.\nRegular players should use the /turn/latest endpoint to get their own turn file.\n\nUntil the session is archived, all members of the session are informed of each download:\nthey receive a file_access notification, and find it in /file_accesses. Clients should\nwarn the manager before calling this.\n",
         "summary": "get all session files (managers only)",
         "operationId": "sessionFilesGet",
         "parameters": [
@@ -1377,6 +1412,41 @@ func init() {
             "description": "the latest turn files",
             "schema": {
               "$ref": "neper-types.yaml#/definitions/turn_files"
+            }
+          },
+          "401": {
+            "$ref": "#/responses/unauthorized"
+          },
+          "403": {
+            "$ref": "#/responses/forbidden"
+          },
+          "404": {
+            "$ref": "#/responses/notfound"
+          },
+          "default": {
+            "$ref": "#/responses/default"
+          }
+        }
+      }
+    },
+    "/v1/sessions/{session_id}/turn/latest/failure": {
+      "get": {
+        "description": "Same as /turn/{year}/failure for the current turn. Managers who do not play need it: they\nhave no turn to know the year, and all players are informed when they use /files.\n",
+        "summary": "know why the current turn could not be generated (managers only)",
+        "operationId": "turnLatestFailureGet",
+        "parameters": [
+          {
+            "type": "string",
+            "name": "session_id",
+            "in": "path",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "the last failure of the current turn",
+            "schema": {
+              "$ref": "neper-types.yaml#/definitions/turn_failure"
             }
           },
           "401": {
@@ -2799,7 +2869,7 @@ func init() {
     },
     "/v1/sessions/{session_id}/backup": {
       "get": {
-        "description": "Returns a ZIP file containing all historic game files for a session.\n\nWhile the game is running, players only get their own side, even if they are managers:\n- Gets their own turn files (.mN) for all years\n- Gets universe files (.xy) for all years\n- Gets their race file (.rN)\n\nWhen the session is archived (the game is finished), all players and managers get\neverything. Managers who do not play in the session get it at any time:\n- Gets ALL files including host files (.hst)\n- Gets ALL player turn files (.mN for all players)\n- Gets ALL race files (.rN for all players)\n- Gets universe files (.xy) for all years\n\nFiles are named with year suffix: game-2400.m1, game-2401.m1, etc.\n\nThe session must be started (have at least one turn generated) for this endpoint to work.\n",
+        "description": "Returns a ZIP file containing all historic game files for a session.\n\nWhile the game is running, players only get their own side, even if they are managers:\n- Gets their own turn files (.mN) for all years\n- Gets universe files (.xy) for all years\n- Gets their race file (.rN)\n\nWhen the session is archived (the game is finished), all players and managers get\neverything. Managers who do not play in the session get it at any time:\n- Gets ALL files including host files (.hst)\n- Gets ALL player turn files (.mN for all players)\n- Gets ALL race files (.rN for all players)\n- Gets universe files (.xy) for all years\n\nWhen managers get everything before the session is archived, all members of the session\nare informed like with /files.\n\nFiles are named with year suffix: game-2400.m1, game-2401.m1, etc.\n\nThe session must be started (have at least one turn generated) for this endpoint to work.\n",
         "produces": [
           "application/zip"
         ],
@@ -2853,9 +2923,53 @@ func init() {
         }
       }
     },
+    "/v1/sessions/{session_id}/file_accesses": {
+      "get": {
+        "description": "Returns each download of the files of all players by a manager while the game was running,\nthe last one first. All members of the session can read this, and global managers.\n",
+        "summary": "know who downloaded the files of all players",
+        "operationId": "fileAccessesList",
+        "parameters": [
+          {
+            "type": "string",
+            "name": "session_id",
+            "in": "path",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "the downloads, the last one first",
+            "schema": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/fileAccess"
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid credentials",
+            "schema": {
+              "$ref": "#/definitions/error"
+            }
+          },
+          "403": {
+            "description": "Access forbidden",
+            "schema": {
+              "$ref": "#/definitions/error"
+            }
+          },
+          "default": {
+            "description": "Generic error response",
+            "schema": {
+              "$ref": "#/definitions/error"
+            }
+          }
+        }
+      }
+    },
     "/v1/sessions/{session_id}/files": {
       "get": {
-        "description": "Returns all session files for the current/latest turn including the host file (.hst),\nuniverse file (.xy), all player turn files (.mN), and all order files (.xN).\nThis endpoint is restricted to session managers and global managers only.\nRegular players should use the /turn/latest endpoint to get their own turn file.\n",
+        "description": "Returns all session files for the current/latest turn including the host file (.hst),\nuniverse file (.xy), all player turn files (.mN), and all order files (.xN).\nThis endpoint is restricted to session managers and global managers only.\nRegular players should use the /turn/latest endpoint to get their own turn file.\n\nUntil the session is archived, all members of the session are informed of each download:\nthey receive a file_access notification, and find it in /file_accesses. Clients should\nwarn the manager before calling this.\n",
         "summary": "get all session files (managers only)",
         "operationId": "sessionFilesGet",
         "parameters": [
@@ -3827,6 +3941,53 @@ func init() {
         }
       }
     },
+    "/v1/sessions/{session_id}/turn/latest/failure": {
+      "get": {
+        "description": "Same as /turn/{year}/failure for the current turn. Managers who do not play need it: they\nhave no turn to know the year, and all players are informed when they use /files.\n",
+        "summary": "know why the current turn could not be generated (managers only)",
+        "operationId": "turnLatestFailureGet",
+        "parameters": [
+          {
+            "type": "string",
+            "name": "session_id",
+            "in": "path",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "the last failure of the current turn",
+            "schema": {
+              "$ref": "#/definitions/turnFailure"
+            }
+          },
+          "401": {
+            "description": "Invalid credentials",
+            "schema": {
+              "$ref": "#/definitions/error"
+            }
+          },
+          "403": {
+            "description": "Access forbidden",
+            "schema": {
+              "$ref": "#/definitions/error"
+            }
+          },
+          "404": {
+            "description": "Resource not found",
+            "schema": {
+              "$ref": "#/definitions/error"
+            }
+          },
+          "default": {
+            "description": "Generic error response",
+            "schema": {
+              "$ref": "#/definitions/error"
+            }
+          }
+        }
+      }
+    },
     "/v1/sessions/{session_id}/turn/{year}": {
       "get": {
         "description": "get your turn files\nYou will get a player_turn structure containing the Universe file (.xy) data in a base64 encoded field\nand the Turn file (.mN) data in a base64 encoded field\n",
@@ -4490,6 +4651,59 @@ func init() {
       "example": {
         "code": 500,
         "message": "Internal error"
+      }
+    },
+    "fileAccess": {
+      "description": "a file_access tells the players of a session that a manager downloaded the files of all\nplayers, with the host file, while the game was running.\n",
+      "type": "object",
+      "properties": {
+        "all_years": {
+          "description": "true when the files of the previous years were downloaded too",
+          "type": "boolean",
+          "x-go-custom-tag": "db:\"all_years\"",
+          "x-nullable": false,
+          "readOnly": true
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time",
+          "x-go-custom-tag": "db:\"created_at\"",
+          "x-nullable": false,
+          "readOnly": true
+        },
+        "id": {
+          "type": "string",
+          "x-go-custom-tag": "db:\"id\"",
+          "x-nullable": false,
+          "readOnly": true
+        },
+        "nickname": {
+          "description": "nickname of this user at that time",
+          "type": "string",
+          "x-go-custom-tag": "db:\"nickname\"",
+          "x-nullable": false,
+          "readOnly": true
+        },
+        "session_id": {
+          "type": "string",
+          "x-go-custom-tag": "db:\"session_id\"",
+          "x-nullable": false,
+          "readOnly": true
+        },
+        "user_profile_id": {
+          "description": "who downloaded the files",
+          "type": "string",
+          "x-go-custom-tag": "db:\"user_profile_id\"",
+          "x-nullable": false,
+          "readOnly": true
+        },
+        "year": {
+          "description": "year of the last files downloaded",
+          "type": "integer",
+          "x-go-custom-tag": "db:\"year\"",
+          "x-nullable": false,
+          "readOnly": true
+        }
       }
     },
     "invitation": {

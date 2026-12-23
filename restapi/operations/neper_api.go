@@ -56,6 +56,9 @@ func NewNeperAPI(spec *loads.Document) *NeperAPI {
 		DownloadStarsExeHandler: DownloadStarsExeHandlerFunc(func(params DownloadStarsExeParams, principal *models.Principal) middleware.Responder {
 			return middleware.NotImplemented("operation DownloadStarsExe has not yet been implemented")
 		}),
+		FileAccessesListHandler: FileAccessesListHandlerFunc(func(params FileAccessesListParams, principal *models.Principal) middleware.Responder {
+			return middleware.NotImplemented("operation FileAccessesList has not yet been implemented")
+		}),
 		GameCreateHandler: GameCreateHandlerFunc(func(params GameCreateParams, principal *models.Principal) middleware.Responder {
 			return middleware.NotImplemented("operation GameCreate has not yet been implemented")
 		}),
@@ -182,6 +185,9 @@ func NewNeperAPI(spec *loads.Document) *NeperAPI {
 		TurnLatestHandler: TurnLatestHandlerFunc(func(params TurnLatestParams, principal *models.Principal) middleware.Responder {
 			return middleware.NotImplemented("operation TurnLatest has not yet been implemented")
 		}),
+		TurnLatestFailureGetHandler: TurnLatestFailureGetHandlerFunc(func(params TurnLatestFailureGetParams, principal *models.Principal) middleware.Responder {
+			return middleware.NotImplemented("operation TurnLatestFailureGet has not yet been implemented")
+		}),
 		TurnSubmitHandler: TurnSubmitHandlerFunc(func(params TurnSubmitParams, principal *models.Principal) middleware.Responder {
 			return middleware.NotImplemented("operation TurnSubmit has not yet been implemented")
 		}),
@@ -273,6 +279,8 @@ type NeperAPI struct {
 	AuthenticateHandler AuthenticateHandler
 	// DownloadStarsExeHandler sets the operation handler for the download stars exe operation
 	DownloadStarsExeHandler DownloadStarsExeHandler
+	// FileAccessesListHandler sets the operation handler for the file accesses list operation
+	FileAccessesListHandler FileAccessesListHandler
 	// GameCreateHandler sets the operation handler for the game create operation
 	GameCreateHandler GameCreateHandler
 	// HealthCheckHandler sets the operation handler for the health check operation
@@ -357,6 +365,8 @@ type NeperAPI struct {
 	TurnGetHandler TurnGetHandler
 	// TurnLatestHandler sets the operation handler for the turn latest operation
 	TurnLatestHandler TurnLatestHandler
+	// TurnLatestFailureGetHandler sets the operation handler for the turn latest failure get operation
+	TurnLatestFailureGetHandler TurnLatestFailureGetHandler
 	// TurnSubmitHandler sets the operation handler for the turn submit operation
 	TurnSubmitHandler TurnSubmitHandler
 	// TurnUnblockHandler sets the operation handler for the turn unblock operation
@@ -470,6 +480,9 @@ func (o *NeperAPI) Validate() error {
 	}
 	if o.DownloadStarsExeHandler == nil {
 		unregistered = append(unregistered, "DownloadStarsExeHandler")
+	}
+	if o.FileAccessesListHandler == nil {
+		unregistered = append(unregistered, "FileAccessesListHandler")
 	}
 	if o.GameCreateHandler == nil {
 		unregistered = append(unregistered, "GameCreateHandler")
@@ -596,6 +609,9 @@ func (o *NeperAPI) Validate() error {
 	}
 	if o.TurnLatestHandler == nil {
 		unregistered = append(unregistered, "TurnLatestHandler")
+	}
+	if o.TurnLatestFailureGetHandler == nil {
+		unregistered = append(unregistered, "TurnLatestFailureGetHandler")
 	}
 	if o.TurnSubmitHandler == nil {
 		unregistered = append(unregistered, "TurnSubmitHandler")
@@ -737,6 +753,10 @@ func (o *NeperAPI) initHandlerCache() {
 		o.handlers["GET"] = make(map[string]http.Handler)
 	}
 	o.handlers["GET"]["/v1/downloads/stars.exe"] = NewDownloadStarsExe(o.context, o.DownloadStarsExeHandler)
+	if o.handlers["GET"] == nil {
+		o.handlers["GET"] = make(map[string]http.Handler)
+	}
+	o.handlers["GET"]["/v1/sessions/{session_id}/file_accesses"] = NewFileAccessesList(o.context, o.FileAccessesListHandler)
 	if o.handlers["POST"] == nil {
 		o.handlers["POST"] = make(map[string]http.Handler)
 	}
@@ -905,6 +925,10 @@ func (o *NeperAPI) initHandlerCache() {
 		o.handlers["GET"] = make(map[string]http.Handler)
 	}
 	o.handlers["GET"]["/v1/sessions/{session_id}/turn/latest"] = NewTurnLatest(o.context, o.TurnLatestHandler)
+	if o.handlers["GET"] == nil {
+		o.handlers["GET"] = make(map[string]http.Handler)
+	}
+	o.handlers["GET"]["/v1/sessions/{session_id}/turn/latest/failure"] = NewTurnLatestFailureGet(o.context, o.TurnLatestFailureGetHandler)
 	if o.handlers["PUT"] == nil {
 		o.handlers["PUT"] = make(map[string]http.Handler)
 	}

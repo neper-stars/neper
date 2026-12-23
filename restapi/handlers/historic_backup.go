@@ -19,19 +19,21 @@ import (
 	"orus.io/orus-io/go-orusapi/database"
 
 	errs "github.com/neper-stars/neper/lib/errors"
+	"github.com/neper-stars/neper/lib/notify"
 	"github.com/neper-stars/neper/models"
 	"github.com/neper-stars/neper/restapi/operations"
 )
 
 // NewHistoricBackupHandler creates a handler for downloading historic game files as a ZIP
-func NewHistoricBackupHandler(log *zerolog.Logger, db *sqlx.DB) *HistoricBackupHandler {
-	return &HistoricBackupHandler{log: log, db: db}
+func NewHistoricBackupHandler(log *zerolog.Logger, db *sqlx.DB, notifyService notify.NotifyService) *HistoricBackupHandler {
+	return &HistoricBackupHandler{log: log, db: db, notifyService: notifyService}
 }
 
 // HistoricBackupHandler handles GET /sessions/{session_id}/backup
 type HistoricBackupHandler struct {
-	log *zerolog.Logger
-	db  *sqlx.DB
+	log           *zerolog.Logger
+	db            *sqlx.DB
+	notifyService notify.NotifyService
 }
 
 // BackupResult holds the result of a backup operation
@@ -102,6 +104,13 @@ func (h *HistoricBackupHandler) handle(
 	zipBuffer, err := h.createZipArchive(allSessionFiles, raceFiles, pCtx.seesAll, pCtx.playerOrder)
 	if err != nil {
 		return nil, err
+	}
+
+	if pCtx.seesAll && sessionDB.State != models.SessionStateArchived {
+		lastYear := allSessionFiles[len(allSessionFiles)-1].Year
+		if err := commitFileAccess(tx, sqlH, h.notifyService, log, principal, params.SessionID, lastYear, true); err != nil {
+			return nil, err
+		}
 	}
 
 	return &BackupResult{

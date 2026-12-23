@@ -29,11 +29,12 @@ type TurnFailureGetHandler struct {
 	db *sqlx.DB
 }
 
-func (h *TurnFailureGetHandler) handle(
-	ctx context.Context, params operations.TurnFailureGetParams, principal *models.Principal,
+// getTurnFailure returns the last failure of a year, or of the current turn when year is nil
+func getTurnFailure(
+	ctx context.Context, db *sqlx.DB, sessionID string, year *int64, principal *models.Principal,
 ) (*models.TurnFailure, error) {
 	log := *zerolog.Ctx(ctx)
-	tx, err := database.Begin(ctx, h.db)
+	tx, err := database.Begin(ctx, db)
 	if err != nil {
 		return nil, err
 	}
@@ -42,7 +43,7 @@ func (h *TurnFailureGetHandler) handle(
 
 	// ** Authorization - managers only **
 	if !principal.IsGlobalManager {
-		authorized, err := IsSessionManager(sqlH, principal.Subject, params.SessionID)
+		authorized, err := IsSessionManager(sqlH, principal.Subject, sessionID)
 		if err != nil {
 			return nil, err
 		}
@@ -51,13 +52,24 @@ func (h *TurnFailureGetHandler) handle(
 		}
 	}
 
+	if year == nil {
+		var sessionFiles models.SessionFilesDB
+		if err := sqlH.Get(&sessionFiles, lastSessionFilesQuery(sessionID)); err != nil {
+			if errors.Is(err, sql.ErrNoRows) {
+				return nil, errs.NewErrSomethingNotFound("no session files found for session: " + sessionID)
+			}
+			return nil, err
+		}
+		year = &sessionFiles.Year
+	}
+
 	var failure models.TurnFailureDB
 	if err := sqlH.GetWhere(&failure, sq.Eq{
-		models.TurnFailureDBSessionIDColumn: params.SessionID,
-		models.TurnFailureDBYearColumn:      params.Year,
+		models.TurnFailureDBSessionIDColumn: sessionID,
+		models.TurnFailureDBYearColumn:      *year,
 	}); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
-			return nil, errs.NewErrSomethingNotFound(fmt.Sprintf("no failure for year %d", params.Year))
+			return nil, errs.NewErrSomethingNotFound(fmt.Sprintf("no failure for year %d", *year))
 		}
 		return nil, err
 	}
@@ -68,7 +80,7 @@ func (h *TurnFailureGetHandler) handle(
 func (h *TurnFailureGetHandler) Handle(
 	params operations.TurnFailureGetParams, principal *models.Principal,
 ) middleware.Responder {
-	failure, err := h.handle(params.HTTPRequest.Context(), params, principal)
+	failure, err := getTurnFailure(params.HTTPRequest.Context(), h.db, params.SessionID, &params.Year, principal)
 	if err != nil {
 		switch {
 		case errors.Is(err, errs.ErrForbidden):
@@ -83,4 +95,36 @@ func (h *TurnFailureGetHandler) Handle(
 		}
 	}
 	return operations.NewTurnFailureGetOK().WithPayload(failure)
+}
+
+// NewTurnLatestFailureGetHandler creates a new handler for getting why the current turn is blocked
+func NewTurnLatestFailureGetHandler(db *sqlx.DB) *TurnLatestFailureGetHandler {
+	return &TurnLatestFailureGetHandler{db: db}
+}
+
+// TurnLatestFailureGetHandler handles GET /sessions/{session_id}/turn/latest/failure
+// This endpoint is restricted to session managers and global managers only.
+type TurnLatestFailureGetHandler struct {
+	db *sqlx.DB
+}
+
+// Handle handles the request
+func (h *TurnLatestFailureGetHandler) Handle(
+	params operations.TurnLatestFailureGetParams, principal *models.Principal,
+) middleware.Responder {
+	failure, err := getTurnFailure(params.HTTPRequest.Context(), h.db, params.SessionID, nil, principal)
+	if err != nil {
+		switch {
+		case errors.Is(err, errs.ErrForbidden):
+			return operations.NewTurnLatestFailureGetForbidden().WithPayload(&models.Error{
+				Code:    http.StatusForbidden,
+				Message: &verbotten,
+			})
+		case errors.Is(err, errs.ErrNotFound):
+			return operations.NewTurnLatestFailureGetNotFound().WithPayload(models.FromError(err))
+		default:
+			return InternalError(err, zerolog.Ctx(params.HTTPRequest.Context()), false)
+		}
+	}
+	return operations.NewTurnLatestFailureGetOK().WithPayload(failure)
 }

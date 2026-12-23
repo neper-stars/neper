@@ -1,0 +1,3 @@
+kind: Added
+body: all players of a session are informed when a manager downloads the files of all players before the session is archived, with a notification and in GET /v1/sessions/{session_id}/file_accesses
+time: 2026-12-24T01:00:00.000000000+01:00

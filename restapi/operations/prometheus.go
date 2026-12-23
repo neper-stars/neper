@@ -15,6 +15,9 @@ func (o *NeperAPI) PrometheusInstrumentHandlers() {
 	o.handlers["GET"]["/v1/downloads/stars.exe"] = DownloadStarsExeInstrumentHandler(
 		o.handlers["GET"]["/v1/downloads/stars.exe"])
 
+	o.handlers["GET"]["/v1/sessions/{session_id}/file_accesses"] = FileAccessesListInstrumentHandler(
+		o.handlers["GET"]["/v1/sessions/{session_id}/file_accesses"])
+
 	o.handlers["POST"]["/v1/sessions/{session_id}/game"] = GameCreateInstrumentHandler(
 		o.handlers["POST"]["/v1/sessions/{session_id}/game"])
 
@@ -140,6 +143,9 @@ func (o *NeperAPI) PrometheusInstrumentHandlers() {
 
 	o.handlers["GET"]["/v1/sessions/{session_id}/turn/latest"] = TurnLatestInstrumentHandler(
 		o.handlers["GET"]["/v1/sessions/{session_id}/turn/latest"])
+
+	o.handlers["GET"]["/v1/sessions/{session_id}/turn/latest/failure"] = TurnLatestFailureGetInstrumentHandler(
+		o.handlers["GET"]["/v1/sessions/{session_id}/turn/latest/failure"])
 
 	o.handlers["PUT"]["/v1/sessions/{session_id}/turn/{year}"] = TurnSubmitInstrumentHandler(
 		o.handlers["PUT"]["/v1/sessions/{session_id}/turn/{year}"])

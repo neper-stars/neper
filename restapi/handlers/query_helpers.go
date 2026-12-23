@@ -212,6 +212,16 @@ func lastSessionFilesQuery(sessionID string) sq.SelectBuilder {
 		).OrderBy(models.SessionFilesDBYearColumn + " DESC").Limit(1)
 }
 
+// fileAccessesQuery gets who downloaded the files of all players, the last one first
+func fileAccessesQuery(sessionID string) sq.SelectBuilder {
+	return database.SQ.
+		Select().
+		Columns(models.FileAccessDBColumns...).
+		From(models.FileAccessDBTable).
+		Where(sq.Eq{models.FileAccessDBSessionIDColumn: sessionID}).
+		OrderBy(models.FileAccessDBCreatedAtColumn + " DESC")
+}
+
 // lockLastSessionFilesQuery is like lastSessionFilesQuery, for those who change the orders:
 // all of them are in a single column, a concurrent change would be lost without a lock.
 func lockLastSessionFilesQuery(sessionID string) sq.SelectBuilder {

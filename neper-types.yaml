@@ -777,6 +777,53 @@ definitions:
       orders:
         $ref: "#/definitions/order_list"
 
+  file_access:
+    type: object
+    description: |
+      a file_access tells the players of a session that a manager downloaded the files of all
+      players, with the host file, while the game was running.
+    properties:
+      id:
+        type: string
+        readOnly: true
+        x-go-custom-tag: db:"id"
+        x-nullable: false
+      session_id:
+        type: string
+        readOnly: true
+        x-go-custom-tag: db:"session_id"
+        x-nullable: false
+      user_profile_id:
+        type: string
+        readOnly: true
+        description: who downloaded the files
+        x-go-custom-tag: db:"user_profile_id"
+        x-nullable: false
+      nickname:
+        type: string
+        readOnly: true
+        description: nickname of this user at that time
+        x-go-custom-tag: db:"nickname"
+        x-nullable: false
+      year:
+        type: integer
+        readOnly: true
+        description: year of the last files downloaded
+        x-go-custom-tag: db:"year"
+        x-nullable: false
+      all_years:
+        type: boolean
+        readOnly: true
+        description: true when the files of the previous years were downloaded too
+        x-go-custom-tag: db:"all_years"
+        x-nullable: false
+      created_at:
+        type: string
+        format: date-time
+        readOnly: true
+        x-go-custom-tag: db:"created_at"
+        x-nullable: false
+
   turn_failure:
     type: object
     description: |

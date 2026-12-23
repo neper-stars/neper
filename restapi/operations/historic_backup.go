@@ -49,6 +49,9 @@ everything. Managers who do not play in the session get it at any time:
 - Gets ALL race files (.rN for all players)
 - Gets universe files (.xy) for all years
 
+When managers get everything before the session is archived, all members of the session
+are informed like with /files.
+
 Files are named with year suffix: game-2400.m1, game-2401.m1, etc.
 
 The session must be started (have at least one turn generated) for this endpoint to work.
