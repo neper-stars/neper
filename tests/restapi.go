@@ -587,9 +587,8 @@ func (tester *APITester) SetT(t *testing.T) func() {
 
 	save := tester.t
 	tester.t = t
-	restDB := tester.DB.SetTB(t)
+	tester.DB.SetTB(t) // restored when t ends
 	return func() {
-		restDB()
 		tester.t = save
 	}
 }

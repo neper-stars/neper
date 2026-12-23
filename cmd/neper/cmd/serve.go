@@ -3,6 +3,8 @@
 package cmd
 
 import (
+	"context"
+
 	"github.com/dlmiddlecote/sqlstats"
 	"github.com/go-openapi/loads"
 	"github.com/neper-stars/neper/migration"
@@ -109,7 +111,7 @@ func (cmd *ServeCmd) Execute([]string) error {
 		}
 	}()
 
-	if err := cmd.Server.Serve(); err != nil {
+	if err := cmd.Server.Serve(cancelOnSignal(context.TODO())); err != nil {
 		return err
 	}
 

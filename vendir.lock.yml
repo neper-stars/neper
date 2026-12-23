@@ -2,8 +2,8 @@ apiVersion: vendir.k14s.io/v1alpha1
 directories:
 - contents:
   - hg:
-      changeSetTitle: fix migration template
-      sha: d543a6b4538e4942777aa46a471690a022c4f3de
+      changeSetTitle: Update all dependencies
+      sha: 34fed0c0c64136bfaf83a6293b7e41bfda13276c
     path: go-orusapi
   - git:
       commitTitle: Fix OneOfStringNull.UnmarshalJSONIterator

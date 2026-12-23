@@ -146,6 +146,7 @@ tasks:
       - ./{{.GOSWAGGER_BIN}} generate server -A Neper -P models.Principal --config-file {{.GO_ORUSAPI}}/server.yaml --spec neper-api.yaml --template-dir {{.GO_ORUSAPI}}/templates
       - sed 's/restapi.SwaggerJSON/restapi.GetFlatSwaggerJSON()/' -i cmd/neper/cmd/serve.go
       - sed 's/restapi.FlatSwaggerJSON/restapi.GetFlatSwaggerJSON()/' -i cmd/neper/cmd/serve.go
+      - sed 's/Serve(context.TODO())/Serve(cancelOnSignal(context.TODO()))/' -i cmd/neper/cmd/serve.go
       - python3 tools/fix-models.py
 
   generate-sync:

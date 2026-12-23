@@ -8,7 +8,7 @@ directories:
   - path: go-orusapi
     hg:
       url: https://orus.io/orus-io/go-orusapi
-      ref: d543a6b4538e
+      ref: 34fed0c0c641
 
   - path: json-schema-generate
     git:
