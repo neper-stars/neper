@@ -8,6 +8,23 @@ import (
 	"orus.io/orus-io/go-orusapi/testutils"
 )
 
+// The directory of a session still has the files of the last try after a failure.
+func TestSaveOrderFilesReplacesOldOnes(t *testing.T) {
+	log := testutils.GetLogger(t)
+	runner := GetTestStarsRunner(t, &log)
+	sessionID := "test-old-orders"
+	sessionDir := runner.SessionDir(sessionID)
+	require.NoError(t, os.MkdirAll(sessionDir, 0770)) //nolint:gosec // Stars! executable requires group write access
+
+	require.NoError(t, runner.saveOrderFilesToSessionDir(sessionID, [][]byte{[]byte("blocking"), []byte("long orders")}))
+	require.NoError(t, runner.saveOrderFilesToSessionDir(sessionID, [][]byte{nil, []byte("short")}))
+
+	require.NoFileExists(t, sessionDir+"/game.x1")
+	content, err := os.ReadFile(sessionDir + "/game.x2")
+	require.NoError(t, err)
+	require.Equal(t, "short", string(content))
+}
+
 func TestCleanupSessionDir(t *testing.T) {
 	log := testutils.GetLogger(t)
 	runner := GetTestStarsRunner(t, &log)

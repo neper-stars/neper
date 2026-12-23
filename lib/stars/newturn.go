@@ -317,7 +317,7 @@ func (r *Runner) saveUniverseFileToSessionDir(sessionID string, content []byte) 
 
 func saveUniverseFile(log *zerolog.Logger, sessionDir string, content []byte) error {
 	targetFileName := filepath.Join(sessionDir, universeBaseFilename)
-	targetFile, err := os.OpenFile(targetFileName, os.O_RDWR|os.O_CREATE, 0660)
+	targetFile, err := os.OpenFile(targetFileName, os.O_RDWR|os.O_CREATE|os.O_TRUNC, 0660)
 	if err != nil {
 		log.Err(err).Str("filename", targetFileName).Msg("failed to open universe file for creation")
 		return err
@@ -345,7 +345,7 @@ func (r *Runner) saveHostFileToSessionDir(sessionID string, content []byte) erro
 
 func saveHostFile(log *zerolog.Logger, sessionDir string, content []byte) error {
 	targetFileName := filepath.Join(sessionDir, hostBaseFilename)
-	targetFile, err := os.OpenFile(targetFileName, os.O_RDWR|os.O_CREATE, 0660)
+	targetFile, err := os.OpenFile(targetFileName, os.O_RDWR|os.O_CREATE|os.O_TRUNC, 0660)
 	if err != nil {
 		log.Err(err).Str("filename", targetFileName).Msg("failed to open host file for creation")
 		return err
@@ -368,6 +368,17 @@ func saveHostFile(log *zerolog.Logger, sessionDir string, content []byte) error 
 
 func (r *Runner) saveOrderFilesToSessionDir(sessionID string, orderFiles [][]byte) error {
 	sessionDir := r.localSessionSaveDir(sessionID)
+	// The directory is kept after a failure: stars! must not read the orders of the last
+	// try, the player may not have any now.
+	old, err := filepath.Glob(filepath.Join(sessionDir, orderBaseFilename+"*"))
+	if err != nil {
+		return err
+	}
+	for _, name := range old {
+		if err := os.Remove(name); err != nil {
+			return err
+		}
+	}
 	for idx, orderFile := range orderFiles {
 		if len(orderFile) != 0 {
 			if err := saveOrderFile(r.log, sessionDir, orderFile, idx); err != nil {
@@ -380,7 +391,7 @@ func (r *Runner) saveOrderFilesToSessionDir(sessionID string, orderFiles [][]byt
 
 func saveOrderFile(log *zerolog.Logger, sessionDir string, content []byte, playerOrder int) error {
 	targetFileName := filepath.Join(sessionDir, fmt.Sprintf("%s%d", orderBaseFilename, playerOrder+1))
-	targetFile, err := os.OpenFile(targetFileName, os.O_RDWR|os.O_CREATE, 0660)
+	targetFile, err := os.OpenFile(targetFileName, os.O_RDWR|os.O_CREATE|os.O_TRUNC, 0660)
 	if err != nil {
 		log.Err(err).Str("filename", targetFileName).Msg("failed to open order file for creation")
 		return err
