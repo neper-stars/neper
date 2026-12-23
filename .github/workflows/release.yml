@@ -18,7 +18,7 @@ jobs:
 
       - uses: actions/setup-go@v5
         with:
-          go-version: "1.25"
+          go-version: "1.27.5"
 
       - uses: jdx/mise-action@v2
 
@@ -29,10 +29,10 @@ jobs:
     name: Test
     runs-on: ubuntu-latest
     container:
-      image: neperstars/neper-test:latest
+      image: neperstars/neper-test:go1.27.5
     services:
       postgres:
-        image: postgres:16
+        image: postgres:16.16
         env:
           POSTGRES_USER: neper
           POSTGRES_PASSWORD: neper
@@ -58,7 +58,7 @@ jobs:
 
       - uses: actions/setup-go@v5
         with:
-          go-version: "1.25"
+          go-version: "1.27.5"
 
       - uses: jdx/mise-action@v2
 
@@ -78,7 +78,7 @@ jobs:
 
       - uses: actions/setup-go@v5
         with:
-          go-version: "1.25"
+          go-version: "1.27.5"
 
       - uses: jdx/mise-action@v2
 

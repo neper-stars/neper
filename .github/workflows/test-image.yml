@@ -38,6 +38,7 @@ jobs:
           context: .
           file: ./docker/Dockerfile.test
           push: true
-          tags: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:latest
+          # the tag has the Go version of docker/Dockerfile.test, ci.yml and release.yml use it
+          tags: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:go1.27.5
           cache-from: type=gha
           cache-to: type=gha,mode=max

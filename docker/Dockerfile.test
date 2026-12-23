@@ -1,4 +1,5 @@
-FROM golang:1.25-bookworm
+# When changing the Go version, change also the tag of this image in .github/workflows
+FROM golang:1.27.5-bookworm
 
 # Install wine with 32-bit support, xvfb, and other dependencies
 # Stars! is a 16-bit Windows 3.1 application, which requires:
