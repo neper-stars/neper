@@ -25,6 +25,9 @@ const (
 	dosDevicesDir  = "dosdevices"
 )
 
+// ErrTimeout is returned when a command was killed because it took too long
+var ErrTimeout = errors.New("command timed out")
+
 // PrefixOptions contains configuration for a wine prefix
 type PrefixOptions struct {
 	// PrefixPath is the path to the wine prefix directory (e.g., ~/.wine)
@@ -74,8 +77,12 @@ func (p *Prefix) Env() []string {
 	if p.display != "" {
 		env = append(env, "DISPLAY="+p.display)
 	}
+	// msgbox prints the text of the message boxes: nobody can read them on our
+	// virtual screen (see LastMessageBox)
 	if p.log.GetLevel() > zerolog.DebugLevel {
-		env = append(env, "WINEDEBUG=-all")
+		env = append(env, "WINEDEBUG=-all,+msgbox")
+	} else {
+		env = append(env, "WINEDEBUG=+msgbox")
 	}
 	// Inherit WINEARCH from environment if set (required for 16-bit apps like Stars!)
 	// WINEARCH=win32 creates a 32-bit prefix that can run 16-bit Windows 3.1 apps
@@ -232,8 +239,22 @@ func (p *Prefix) KillWineserver() {
 	}
 }
 
+// RunWineWatched is like RunWine, and calls onTimeout before killing a program that
+// did not finish in time. This is the moment to look at what it shows on the screen.
+func (p *Prefix) RunWineWatched(onTimeout func(), program string, args ...string) (stdout, stderr []string, err error) {
+	c := cmd.NewCmd(wineBin, append([]string{program}, args...)...)
+	c.Env = append(c.Env, p.Env()...)
+	return p.runCmd(c, onTimeout)
+}
+
 // RunCmdWithTimeout runs a command with timeout
 func (p *Prefix) RunCmdWithTimeout(c *cmd.Cmd) (stdout, stderr []string, err error) {
+	return p.runCmd(c, func() {})
+}
+
+// runCmd runs a command. When it takes too long it calls onTimeout, kills the
+// command and returns ErrTimeout with the output received so far.
+func (p *Prefix) runCmd(c *cmd.Cmd, onTimeout func()) (stdout, stderr []string, err error) {
 	p.log.Debug().
 		Str("process", c.Name).
 		Str("args", strings.Join(c.Args, " ")).
@@ -250,11 +271,12 @@ func (p *Prefix) RunCmdWithTimeout(c *cmd.Cmd) (stdout, stderr []string, err err
 		p.log.Debug().Msg("process success")
 	case <-timeout:
 		p.log.Debug().Msg("process timed-out, killing")
+		onTimeout()
+		status = c.Status()
 		if err := c.Stop(); err != nil {
 			p.log.Err(err).Msg("error killing timed-out process")
-			return nil, nil, err
 		}
-		return nil, nil, errors.New("command timed out")
+		return status.Stdout, status.Stderr, ErrTimeout
 	}
 
 	if status.Error != nil || status.Exit > 0 {
