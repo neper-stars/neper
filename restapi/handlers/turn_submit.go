@@ -67,6 +67,9 @@ func (h *TurnSubmitHandler) handle(
 	if !authorized {
 		return nil, errs.ErrForbidden
 	}
+	if err := checkNotArchived(sqlH, params.SessionID); err != nil {
+		return nil, err
+	}
 
 	var userSessionSetup models.SessionPlayerRaceDB
 	query := sessionPlayerRaceQuery(principal.Subject, params.SessionID)
@@ -205,6 +208,8 @@ func (h *TurnSubmitHandler) Handle(
 			})
 		case errors.Is(err, errs.ErrNotFound):
 			return NotFound(err.Error(), zerolog.Ctx(params.HTTPRequest.Context()))
+		case errors.Is(err, errs.ErrPreconditionFailed):
+			return PreconditionFailed(err.Error(), zerolog.Ctx(params.HTTPRequest.Context()))
 		case errors.Is(err, errs.ErrInvalid):
 			return BadRequest(err.Error(), zerolog.Ctx(params.HTTPRequest.Context()))
 		default:

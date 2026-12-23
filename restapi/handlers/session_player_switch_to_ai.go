@@ -57,6 +57,11 @@ func (h *SessionPlayerSwitchToAIHandler) handle(
 		return errs.ErrForbidden
 	}
 
+	// The turn is generated if the others have submitted
+	if err := checkNotArchived(sqlH, sessionID); err != nil {
+		return err
+	}
+
 	// Query for the latest session files (highest year)
 	query := lastSessionFilesQuery(sessionID)
 	var sessionFilesDB models.SessionFilesDB

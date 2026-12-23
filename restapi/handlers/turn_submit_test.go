@@ -147,6 +147,34 @@ func TestSubmitTurn(t *testing.T) {
 		assert.Empty(t, turnSubmitter.Msgs)
 	})
 
+	t.Run("archived_game_cannot_continue", func(t *testing.T) {
+		_, err := testdb.Exec("UPDATE session SET state = $1 WHERE id = $2", models.SessionStateArchived, sessionID)
+		require.NoError(t, err)
+		defer func() {
+			_, err := testdb.Exec("UPDATE session SET state = $1 WHERE id = $2", models.SessionStateStarted, sessionID)
+			require.NoError(t, err)
+		}()
+		merry := &models.Principal{StandardClaims: jwt.StandardClaims{Subject: "merryID"}}
+
+		_, err = handler.handle(ctx, operations.TurnSubmitParams{
+			SessionID: sessionID, Turnfile: &types.Order{B64Data: gollumTurnB64}, Year: 2400,
+		}, gollumPrincipal)
+		require.ErrorIs(t, err, errs.ErrPreconditionFailed)
+		assert.Contains(t, err.Error(), "archived")
+
+		err = NewTurnUnblockHandler(testdb.DB, turnSubmitter, nil).handle(ctx, operations.TurnUnblockParams{
+			SessionID: sessionID, Year: 2400, UnblockRequest: &models.TurnUnblockRequest{},
+		}, merry)
+		require.ErrorContains(t, err, "archived")
+
+		err = NewSessionPlayerSwitchToAIHandler(&log, testdb.DB, turnSubmitter, nil).handle(ctx, operations.SessionPlayerSwitchToAIParams{
+			SessionID: sessionID, PlayerOrder: 1, SwitchRequest: &models.SwitchToAiRequest{AiType: "HE"},
+		}, merry)
+		require.ErrorContains(t, err, "archived")
+
+		assert.Empty(t, turnSubmitter.Msgs, "no turn must be generated")
+	})
+
 	// we cannot test the websocket upgrade in a unit test because we are not
 	// at the right layer.
 	// to test websockets you should go to the integration tests

@@ -228,6 +228,29 @@ func lockLastSessionFilesQuery(sessionID string) sq.SelectBuilder {
 	return lastSessionFilesQuery(sessionID).Suffix("FOR UPDATE")
 }
 
+// checkNotArchived returns an error when the game is finished: everyone can then download the
+// files of all players, so it must not continue. The lock makes a concurrent archiving wait for
+// the end of the transaction.
+func checkNotArchived(sqlH database.SQLHelper, sessionID string) error {
+	var session models.SessionDB
+	if err := sqlH.Get(&session, database.SQ.
+		Select().
+		Columns(models.SessionDBColumns...).
+		From(models.SessionDBTable).
+		Where(sq.Eq{models.SessionDBIDColumn: sessionID}).
+		Suffix("FOR SHARE"),
+	); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return errs.NewErrSessionNotFound("session not found: " + sessionID)
+		}
+		return err
+	}
+	if session.State == models.SessionStateArchived {
+		return errs.NewErrPreconditionFailed("this game is archived, it cannot continue")
+	}
+	return nil
+}
+
 // allOrdersSubmitted returns true if the turn can be generated: nobody has to submit
 // orders anymore. The game engine plays the bots and the players under AI control.
 func allOrdersSubmitted(sessionFiles models.SessionFilesDB, players []models.SessionPlayerRaceDB) bool {

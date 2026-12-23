@@ -60,6 +60,10 @@ func (h *TurnUnblockHandler) handle(
 		}
 	}
 
+	if err := checkNotArchived(sqlH, params.SessionID); err != nil {
+		return err
+	}
+
 	var sessionFiles models.SessionFilesDB
 	if err := sqlH.Get(&sessionFiles, lockLastSessionFilesQuery(params.SessionID)); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {

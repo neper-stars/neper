@@ -44,6 +44,7 @@ turn file ONCE.
 A 422 error may occur if you submit a turn file which is not marked as submitted by stars,
 ie you just clicked File > Save and uploaded your .xN file. The server will reject those files
 as 422 errors since they are not yet "submitted" in stars parlance.
+A 412 error occurs when the session is archived: the game is finished.
 
 
 */

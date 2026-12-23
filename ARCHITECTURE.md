@@ -75,7 +75,8 @@ stores each download in the `file_access` table and sends a `file_access` notifi
 members of the session, before giving the files. This applies to `GET /v1/sessions/{session_id}/files`
 and to the complete history of `GET /v1/sessions/{session_id}/backup`. Players read the list at
 `GET /v1/sessions/{session_id}/file_accesses`. When the session is archived the game is finished:
-everyone can download everything, and nobody is informed.
+everyone can download everything, and nobody is informed. The game cannot continue then:
+`checkNotArchived` refuses what could generate a new turn (orders, unblocking, AI control).
 
 New endpoints that give the files of other players must call `commitFileAccess` too.
 

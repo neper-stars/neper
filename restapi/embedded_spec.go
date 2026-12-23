@@ -1498,7 +1498,7 @@ func init() {
         }
       },
       "put": {
-        "description": "Submit your turn order file (.xN, where N is your player number)\nYou should obtain this file by clicking File \u003e Save \u0026 Submit\nAlternatively you could just press F9 in the stars! client\nA 409 error may occur if you resubmit a turn file but another one is still\nwaiting to be used for turn generation. Make sure to only upload your submitted\nturn file ONCE.\nA 422 error may occur if you submit a turn file which is not marked as submitted by stars,\nie you just clicked File \u003e Save and uploaded your .xN file. The server will reject those files\nas 422 errors since they are not yet \"submitted\" in stars parlance.\n",
+        "description": "Submit your turn order file (.xN, where N is your player number)\nYou should obtain this file by clicking File \u003e Save \u0026 Submit\nAlternatively you could just press F9 in the stars! client\nA 409 error may occur if you resubmit a turn file but another one is still\nwaiting to be used for turn generation. Make sure to only upload your submitted\nturn file ONCE.\nA 422 error may occur if you submit a turn file which is not marked as submitted by stars,\nie you just clicked File \u003e Save and uploaded your .xN file. The server will reject those files\nas 422 errors since they are not yet \"submitted\" in stars parlance.\nA 412 error occurs when the session is archived: the game is finished.\n",
         "summary": "submit your orders for the turn",
         "operationId": "turnSubmit",
         "parameters": [
@@ -1537,6 +1537,9 @@ func init() {
           },
           "409": {
             "$ref": "#/responses/conflict"
+          },
+          "412": {
+            "$ref": "#/responses/preconditionfailed"
           },
           "422": {
             "$ref": "#/responses/unprocessable"
@@ -4028,7 +4031,7 @@ func init() {
         }
       },
       "put": {
-        "description": "Submit your turn order file (.xN, where N is your player number)\nYou should obtain this file by clicking File \u003e Save \u0026 Submit\nAlternatively you could just press F9 in the stars! client\nA 409 error may occur if you resubmit a turn file but another one is still\nwaiting to be used for turn generation. Make sure to only upload your submitted\nturn file ONCE.\nA 422 error may occur if you submit a turn file which is not marked as submitted by stars,\nie you just clicked File \u003e Save and uploaded your .xN file. The server will reject those files\nas 422 errors since they are not yet \"submitted\" in stars parlance.\n",
+        "description": "Submit your turn order file (.xN, where N is your player number)\nYou should obtain this file by clicking File \u003e Save \u0026 Submit\nAlternatively you could just press F9 in the stars! client\nA 409 error may occur if you resubmit a turn file but another one is still\nwaiting to be used for turn generation. Make sure to only upload your submitted\nturn file ONCE.\nA 422 error may occur if you submit a turn file which is not marked as submitted by stars,\nie you just clicked File \u003e Save and uploaded your .xN file. The server will reject those files\nas 422 errors since they are not yet \"submitted\" in stars parlance.\nA 412 error occurs when the session is archived: the game is finished.\n",
         "summary": "submit your orders for the turn",
         "operationId": "turnSubmit",
         "parameters": [
@@ -4076,6 +4079,12 @@ func init() {
           },
           "409": {
             "description": "Resource already exists",
+            "schema": {
+              "$ref": "#/definitions/error"
+            }
+          },
+          "412": {
+            "description": "Precondition not met",
             "schema": {
               "$ref": "#/definitions/error"
             }

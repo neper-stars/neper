@@ -213,6 +213,50 @@ func (o *TurnSubmitConflict) WriteResponse(rw http.ResponseWriter, producer runt
 	}
 }
 
+// TurnSubmitPreconditionFailedCode is the HTTP code returned for type TurnSubmitPreconditionFailed
+const TurnSubmitPreconditionFailedCode int = 412
+
+/*TurnSubmitPreconditionFailed Precondition not met
+
+swagger:response turnSubmitPreconditionFailed
+*/
+type TurnSubmitPreconditionFailed struct {
+
+	/*
+	  In: Body
+	*/
+	Payload *models.Error `json:"body,omitempty"`
+}
+
+// NewTurnSubmitPreconditionFailed creates TurnSubmitPreconditionFailed with default headers values
+func NewTurnSubmitPreconditionFailed() *TurnSubmitPreconditionFailed {
+
+	return &TurnSubmitPreconditionFailed{}
+}
+
+// WithPayload adds the payload to the turn submit precondition failed response
+func (o *TurnSubmitPreconditionFailed) WithPayload(payload *models.Error) *TurnSubmitPreconditionFailed {
+	o.Payload = payload
+	return o
+}
+
+// SetPayload sets the payload to the turn submit precondition failed response
+func (o *TurnSubmitPreconditionFailed) SetPayload(payload *models.Error) {
+	o.Payload = payload
+}
+
+// WriteResponse to the client
+func (o *TurnSubmitPreconditionFailed) WriteResponse(rw http.ResponseWriter, producer runtime.Producer) {
+
+	rw.WriteHeader(412)
+	if o.Payload != nil {
+		payload := o.Payload
+		if err := producer.Produce(rw, payload); err != nil {
+			panic(err) // let the recovery middleware deal with this
+		}
+	}
+}
+
 // TurnSubmitUnprocessableEntityCode is the HTTP code returned for type TurnSubmitUnprocessableEntity
 const TurnSubmitUnprocessableEntityCode int = 422
 
