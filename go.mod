@@ -28,7 +28,7 @@ require (
 	github.com/nats-io/nats-server/v2 v2.15.4
 	github.com/nats-io/nats.go v1.55.0
 	github.com/nats-io/nkeys v0.5.1
-	github.com/neper-stars/houston v0.8.0
+	github.com/neper-stars/houston v0.9.0
 	github.com/orus-io/go-flags v1.4.1-orus.2
 	github.com/patrickmn/go-cache v2.1.0+incompatible
 	github.com/posener/wstest v1.2.0
