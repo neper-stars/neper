@@ -322,7 +322,7 @@ func init() {
     },
     "/v1/notifications": {
       "get": {
-        "description": "Upgrades to WebSocket connection. Sends JSON notifications when\nresources the user has access to are modified.\n\nSee neper-async-types.yaml for message schema definitions:\n- resource-change: Base message format for all notifications\n- session-delete-metadata: Metadata for session deletion\n- session-member-left-metadata: Metadata for member_left action\n- invitation-delete-metadata: Metadata for invitation deletion\n- session-turn-metadata: Metadata for session_turn ready\n- order-status-metadata: Metadata for order status updates\n\nAccess control:\n- session: Public sessions visible to all, private sessions to members/invitees only\n- invitation: Only visible to the invited user\n- race: Only visible to the race owner\n- ruleset: Visible to session members\n- session_player_race: Visible to session members\n- session_turn: Visible to session members\n- order_status: Visible to session members\n- pending_registration: Global managers only\n\nExample message:\n` + "`" + `` + "`" + `` + "`" + `json\n{\n  \"type\": \"session\",\n  \"id\": \"abc123\",\n  \"action\": \"updated\",\n  \"timestamp\": 1702400000,\n  \"metadata\": {}\n}\n` + "`" + `` + "`" + `` + "`" + `\n",
+        "description": "Upgrades to WebSocket connection. Sends JSON notifications when\nresources the user has access to are modified.\n\nSee neper-async-types.yaml for message schema definitions:\n- resource-change: Base message format for all notifications\n- session-delete-metadata: Metadata for session deletion\n- session-member-left-metadata: Metadata for member_left action\n- invitation-delete-metadata: Metadata for invitation deletion\n- session-turn-metadata: Metadata for session_turn ready\n- order-status-metadata: Metadata for order status updates\n\nAccess control:\n- session: Public sessions visible to all, private sessions to members/invitees only\n- invitation: Only visible to the invited user\n- race: Only visible to the race owner\n- ruleset: Visible to session members\n- session_player_race: Visible to session members\n- session_turn: Visible to session members\n- order_status: Visible to session members\n- pending_registration: Global managers only\n- turn_failure: Session managers only\n\nExample message:\n` + "`" + `` + "`" + `` + "`" + `json\n{\n  \"type\": \"session\",\n  \"id\": \"abc123\",\n  \"action\": \"updated\",\n  \"timestamp\": 1702400000,\n  \"metadata\": {}\n}\n` + "`" + `` + "`" + `` + "`" + `\n",
         "summary": "WebSocket endpoint for real-time resource change notifications",
         "operationId": "notifications",
         "responses": {
@@ -1477,6 +1477,47 @@ func init() {
         }
       }
     },
+    "/v1/sessions/{session_id}/turn/{year}/failure": {
+      "get": {
+        "description": "Returns the last failure of stars! to generate the turn following the given year:\nwhich players have orders that block the generation, with the message and a screenshot\nof stars! each time.\nManagers receive a turn_failure notification when a report is available.\nThis endpoint is restricted to session managers and global managers only.\n",
+        "summary": "know why a turn could not be generated (managers only)",
+        "operationId": "turnFailureGet",
+        "parameters": [
+          {
+            "type": "string",
+            "name": "session_id",
+            "in": "path",
+            "required": true
+          },
+          {
+            "type": "integer",
+            "name": "year",
+            "in": "path",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "the last failure for this year",
+            "schema": {
+              "$ref": "neper-types.yaml#/definitions/turn_failure"
+            }
+          },
+          "401": {
+            "$ref": "#/responses/unauthorized"
+          },
+          "403": {
+            "$ref": "#/responses/forbidden"
+          },
+          "404": {
+            "$ref": "#/responses/notfound"
+          },
+          "default": {
+            "$ref": "#/responses/default"
+          }
+        }
+      }
+    },
     "/v1/user_profiles": {
       "get": {
         "operationId": "userProfileList",
@@ -2303,7 +2344,7 @@ func init() {
     },
     "/v1/notifications": {
       "get": {
-        "description": "Upgrades to WebSocket connection. Sends JSON notifications when\nresources the user has access to are modified.\n\nSee neper-async-types.yaml for message schema definitions:\n- resource-change: Base message format for all notifications\n- session-delete-metadata: Metadata for session deletion\n- session-member-left-metadata: Metadata for member_left action\n- invitation-delete-metadata: Metadata for invitation deletion\n- session-turn-metadata: Metadata for session_turn ready\n- order-status-metadata: Metadata for order status updates\n\nAccess control:\n- session: Public sessions visible to all, private sessions to members/invitees only\n- invitation: Only visible to the invited user\n- race: Only visible to the race owner\n- ruleset: Visible to session members\n- session_player_race: Visible to session members\n- session_turn: Visible to session members\n- order_status: Visible to session members\n- pending_registration: Global managers only\n\nExample message:\n` + "`" + `` + "`" + `` + "`" + `json\n{\n  \"type\": \"session\",\n  \"id\": \"abc123\",\n  \"action\": \"updated\",\n  \"timestamp\": 1702400000,\n  \"metadata\": {}\n}\n` + "`" + `` + "`" + `` + "`" + `\n",
+        "description": "Upgrades to WebSocket connection. Sends JSON notifications when\nresources the user has access to are modified.\n\nSee neper-async-types.yaml for message schema definitions:\n- resource-change: Base message format for all notifications\n- session-delete-metadata: Metadata for session deletion\n- session-member-left-metadata: Metadata for member_left action\n- invitation-delete-metadata: Metadata for invitation deletion\n- session-turn-metadata: Metadata for session_turn ready\n- order-status-metadata: Metadata for order status updates\n\nAccess control:\n- session: Public sessions visible to all, private sessions to members/invitees only\n- invitation: Only visible to the invited user\n- race: Only visible to the race owner\n- ruleset: Visible to session members\n- session_player_race: Visible to session members\n- session_turn: Visible to session members\n- order_status: Visible to session members\n- pending_registration: Global managers only\n- turn_failure: Session managers only\n\nExample message:\n` + "`" + `` + "`" + `` + "`" + `json\n{\n  \"type\": \"session\",\n  \"id\": \"abc123\",\n  \"action\": \"updated\",\n  \"timestamp\": 1702400000,\n  \"metadata\": {}\n}\n` + "`" + `` + "`" + `` + "`" + `\n",
         "summary": "WebSocket endpoint for real-time resource change notifications",
         "operationId": "notifications",
         "responses": {
@@ -3844,6 +3885,59 @@ func init() {
         }
       }
     },
+    "/v1/sessions/{session_id}/turn/{year}/failure": {
+      "get": {
+        "description": "Returns the last failure of stars! to generate the turn following the given year:\nwhich players have orders that block the generation, with the message and a screenshot\nof stars! each time.\nManagers receive a turn_failure notification when a report is available.\nThis endpoint is restricted to session managers and global managers only.\n",
+        "summary": "know why a turn could not be generated (managers only)",
+        "operationId": "turnFailureGet",
+        "parameters": [
+          {
+            "type": "string",
+            "name": "session_id",
+            "in": "path",
+            "required": true
+          },
+          {
+            "type": "integer",
+            "name": "year",
+            "in": "path",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "the last failure for this year",
+            "schema": {
+              "$ref": "#/definitions/turnFailure"
+            }
+          },
+          "401": {
+            "description": "Invalid credentials",
+            "schema": {
+              "$ref": "#/definitions/error"
+            }
+          },
+          "403": {
+            "description": "Access forbidden",
+            "schema": {
+              "$ref": "#/definitions/error"
+            }
+          },
+          "404": {
+            "description": "Resource not found",
+            "schema": {
+              "$ref": "#/definitions/error"
+            }
+          },
+          "default": {
+            "description": "Generic error response",
+            "schema": {
+              "$ref": "#/definitions/error"
+            }
+          }
+        }
+      }
+    },
     "/v1/user_profiles": {
       "get": {
         "operationId": "userProfileList",
@@ -5028,6 +5122,112 @@ func init() {
           "package": "github.com/neper-stars/neper/models/types"
         },
         "type": "Turn"
+      }
+    },
+    "turnAttempt": {
+      "description": "what happened when generating the turn with some orders",
+      "type": "object",
+      "required": [
+        "orders",
+        "result"
+      ],
+      "properties": {
+        "engine_message": {
+          "description": "text of the window stars! was showing when it was stopped, if any",
+          "type": "string"
+        },
+        "error": {
+          "description": "other reason of the failure",
+          "type": "string"
+        },
+        "nickname": {
+          "type": "string"
+        },
+        "orders": {
+          "description": "the orders used:\n  all_orders: the generation that failed, with the orders of all players\n  no_orders: without any orders, to know if the game itself has a problem\n  one_player: only with the orders of the player given by player_order\n",
+          "type": "string",
+          "enum": [
+            "all_orders",
+            "no_orders",
+            "one_player"
+          ]
+        },
+        "player_order": {
+          "description": "player giving the orders (0-indexed), only with one_player",
+          "type": "integer"
+        },
+        "result": {
+          "type": "string",
+          "enum": [
+            "passing",
+            "blocking"
+          ]
+        },
+        "screenshot": {
+          "description": "screen of stars! when it was stopped, a PNG file encoded in base64",
+          "type": "string"
+        }
+      },
+      "x-go-type": {
+        "import": {
+          "package": "github.com/neper-stars/neper/models/types"
+        },
+        "type": "TurnAttempt"
+      }
+    },
+    "turnAttemptList": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/turnAttempt"
+      },
+      "x-go-custom-tag": "db:\"attempts\"",
+      "x-go-type": {
+        "import": {
+          "package": "github.com/neper-stars/neper/models/types"
+        },
+        "type": "TurnAttemptList"
+      }
+    },
+    "turnFailure": {
+      "description": "a turn_failure tells the managers of a session why stars! did not generate a turn in time.\nAfter a failure, Neper tries again without orders and then with the orders of each player\nalone, to find which player prevents everyone from getting the next turn.\n",
+      "type": "object",
+      "properties": {
+        "attempts": {
+          "$ref": "#/definitions/turnAttemptList"
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time",
+          "x-go-custom-tag": "db:\"created_at\"",
+          "x-nullable": false,
+          "readOnly": true
+        },
+        "id": {
+          "type": "string",
+          "x-go-custom-tag": "db:\"id\"",
+          "x-nullable": false,
+          "readOnly": true
+        },
+        "session_id": {
+          "type": "string",
+          "x-go-custom-tag": "db:\"session_id\"",
+          "x-nullable": false,
+          "readOnly": true
+        },
+        "summary": {
+          "description": "one sentence with the blocking and passing players",
+          "type": "string",
+          "x-go-custom-tag": "db:\"summary\"",
+          "x-nullable": false,
+          "readOnly": true
+        },
+        "year": {
+          "description": "year of the orders that could not be used",
+          "type": "integer",
+          "x-go-custom-tag": "db:\"year\"",
+          "x-nullable": false,
+          "readOnly": true
+        }
       }
     },
     "turnFiles": {

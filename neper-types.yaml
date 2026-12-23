@@ -777,6 +777,91 @@ definitions:
       orders:
         $ref: "#/definitions/order_list"
 
+  turn_failure:
+    type: object
+    description: |
+      a turn_failure tells the managers of a session why stars! did not generate a turn in time.
+      After a failure, Neper tries again without orders and then with the orders of each player
+      alone, to find which player prevents everyone from getting the next turn.
+    properties:
+      id:
+        type: string
+        readOnly: true
+        x-go-custom-tag: db:"id"
+        x-nullable: false
+      session_id:
+        type: string
+        readOnly: true
+        x-go-custom-tag: db:"session_id"
+        x-nullable: false
+      year:
+        type: integer
+        readOnly: true
+        description: year of the orders that could not be used
+        x-go-custom-tag: db:"year"
+        x-nullable: false
+      created_at:
+        type: string
+        format: date-time
+        readOnly: true
+        x-go-custom-tag: db:"created_at"
+        x-nullable: false
+      summary:
+        type: string
+        readOnly: true
+        description: one sentence with the blocking and passing players
+        x-go-custom-tag: db:"summary"
+        x-nullable: false
+      attempts:
+        $ref: "#/definitions/turn_attempt_list"
+
+  turn_attempt_list:
+    type: array
+    items:
+      $ref: "#/definitions/turn_attempt"
+    x-go-custom-tag: db:"attempts"
+    x-go-type:
+      type: TurnAttemptList
+      import:
+        package: github.com/neper-stars/neper/models/types
+
+  turn_attempt:
+    type: object
+    description: what happened when generating the turn with some orders
+    properties:
+      orders:
+        type: string
+        description: |
+          the orders used:
+            all_orders: the generation that failed, with the orders of all players
+            no_orders: without any orders, to know if the game itself has a problem
+            one_player: only with the orders of the player given by player_order
+        enum: [all_orders, no_orders, one_player]
+      player_order:
+        type: integer
+        description: player giving the orders (0-indexed), only with one_player
+      nickname:
+        type: string
+      result:
+        type: string
+        enum: [passing, blocking]
+      engine_message:
+        type: string
+        description: text of the window stars! was showing when it was stopped, if any
+      error:
+        type: string
+        description: other reason of the failure
+      screenshot:
+        type: string
+        description: screen of stars! when it was stopped, a PNG file encoded in base64
+    required:
+      - orders
+      - result
+    x-go-type:
+      type: TurnAttempt
+      import:
+        package: github.com/neper-stars/neper/models/types
+
   turn_files:
     type: object
     description: |

@@ -182,6 +182,16 @@ func (s *Service) PublishSessionTurnReady(sessionID string, year int64) error {
 	})
 }
 
+// PublishTurnFailure is a convenience method for turns that could not be generated
+// Only the managers of the session receive it
+func (s *Service) PublishTurnFailure(sessionID string, year int64, summary string, blockingPlayers []int64) error {
+	return s.PublishWithMetadata(ResourceChangeTypeTurnFailure, sessionID, ResourceChangeActionCreated, TurnFailureMeta{
+		Year:            year,
+		Summary:         summary,
+		BlockingPlayers: blockingPlayers,
+	})
+}
+
 // PublishOrderStatusUpdate is a convenience method for order status updates
 // This is sent when a player submits their orders for a turn
 func (s *Service) PublishOrderStatusUpdate(sessionID string, year int64) error {

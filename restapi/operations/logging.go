@@ -189,6 +189,10 @@ func (o *NeperAPI) LoggingInstrumentHandlers() {
 		"", "sessionsList",
 	)(o.handlers["GET"]["/v1/sessions"])
 
+	o.handlers["GET"]["/v1/sessions/{session_id}/turn/{year}/failure"] = LogOperation(
+		"", "turnFailureGet",
+	)(o.handlers["GET"]["/v1/sessions/{session_id}/turn/{year}/failure"])
+
 	o.handlers["GET"]["/v1/sessions/{session_id}/turn/{year}"] = LogOperation(
 		"", "turnGet",
 	)(o.handlers["GET"]["/v1/sessions/{session_id}/turn/{year}"])

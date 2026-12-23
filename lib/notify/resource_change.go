@@ -40,7 +40,7 @@ type ResourceChange struct {
 
 	// The resource type
 	// Required: true
-	// Enum: [session session_turn order_status invitation race ruleset session_player_race pending_registration player_control]
+	// Enum: [session session_turn order_status invitation race ruleset session_player_race pending_registration player_control turn_failure]
 	Type *string `json:"type"`
 }
 
@@ -150,7 +150,7 @@ var resourceChangeTypeTypePropEnum []interface{}
 
 func init() {
 	var res []string
-	if err := json.Unmarshal([]byte(`["session","session_turn","order_status","invitation","race","ruleset","session_player_race","pending_registration","player_control"]`), &res); err != nil {
+	if err := json.Unmarshal([]byte(`["session","session_turn","order_status","invitation","race","ruleset","session_player_race","pending_registration","player_control","turn_failure"]`), &res); err != nil {
 		panic(err)
 	}
 	for _, v := range res {
@@ -186,6 +186,9 @@ const (
 
 	// ResourceChangeTypePlayerControl captures enum value "player_control"
 	ResourceChangeTypePlayerControl string = "player_control"
+
+	// ResourceChangeTypeTurnFailure captures enum value "turn_failure"
+	ResourceChangeTypeTurnFailure string = "turn_failure"
 )
 
 // prop value enum

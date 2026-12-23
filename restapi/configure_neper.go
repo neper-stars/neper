@@ -217,6 +217,8 @@ func ConfigureAPI(api *operations.NeperAPI, server *orusapi.Server, config Confi
 	api.TurnLatestHandler = handlers.NewTurnLatestHandler(&config.Log, config.DB)
 	// session files get (managers only - returns all files including host file)
 	api.SessionFilesGetHandler = handlers.NewSessionFilesGetHandler(&config.Log, config.DB)
+	// why a turn could not be generated (managers only)
+	api.TurnFailureGetHandler = handlers.NewTurnFailureGetHandler(config.DB)
 
 	turnSubmitter := sessionSubmitter.NewSessionSubmitter(&config.Log, config.NatsClientConn)
 	// switch player to AI control (managers only - modifies .hst file)

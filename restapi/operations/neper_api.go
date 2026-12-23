@@ -173,6 +173,9 @@ func NewNeperAPI(spec *loads.Document) *NeperAPI {
 		SessionsListHandler: SessionsListHandlerFunc(func(params SessionsListParams, principal *models.Principal) middleware.Responder {
 			return middleware.NotImplemented("operation SessionsList has not yet been implemented")
 		}),
+		TurnFailureGetHandler: TurnFailureGetHandlerFunc(func(params TurnFailureGetParams, principal *models.Principal) middleware.Responder {
+			return middleware.NotImplemented("operation TurnFailureGet has not yet been implemented")
+		}),
 		TurnGetHandler: TurnGetHandlerFunc(func(params TurnGetParams, principal *models.Principal) middleware.Responder {
 			return middleware.NotImplemented("operation TurnGet has not yet been implemented")
 		}),
@@ -345,6 +348,8 @@ type NeperAPI struct {
 	SessionUpdateHandler SessionUpdateHandler
 	// SessionsListHandler sets the operation handler for the sessions list operation
 	SessionsListHandler SessionsListHandler
+	// TurnFailureGetHandler sets the operation handler for the turn failure get operation
+	TurnFailureGetHandler TurnFailureGetHandler
 	// TurnGetHandler sets the operation handler for the turn get operation
 	TurnGetHandler TurnGetHandler
 	// TurnLatestHandler sets the operation handler for the turn latest operation
@@ -577,6 +582,9 @@ func (o *NeperAPI) Validate() error {
 	}
 	if o.SessionsListHandler == nil {
 		unregistered = append(unregistered, "SessionsListHandler")
+	}
+	if o.TurnFailureGetHandler == nil {
+		unregistered = append(unregistered, "TurnFailureGetHandler")
 	}
 	if o.TurnGetHandler == nil {
 		unregistered = append(unregistered, "TurnGetHandler")
@@ -877,6 +885,10 @@ func (o *NeperAPI) initHandlerCache() {
 		o.handlers["GET"] = make(map[string]http.Handler)
 	}
 	o.handlers["GET"]["/v1/sessions"] = NewSessionsList(o.context, o.SessionsListHandler)
+	if o.handlers["GET"] == nil {
+		o.handlers["GET"] = make(map[string]http.Handler)
+	}
+	o.handlers["GET"]["/v1/sessions/{session_id}/turn/{year}/failure"] = NewTurnFailureGet(o.context, o.TurnFailureGetHandler)
 	if o.handlers["GET"] == nil {
 		o.handlers["GET"] = make(map[string]http.Handler)
 	}

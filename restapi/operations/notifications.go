@@ -55,6 +55,7 @@ Access control:
 - session_turn: Visible to session members
 - order_status: Visible to session members
 - pending_registration: Global managers only
+- turn_failure: Session managers only
 
 Example message:
 ```json

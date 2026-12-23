@@ -132,6 +132,9 @@ func (o *NeperAPI) PrometheusInstrumentHandlers() {
 	o.handlers["GET"]["/v1/sessions"] = SessionsListInstrumentHandler(
 		o.handlers["GET"]["/v1/sessions"])
 
+	o.handlers["GET"]["/v1/sessions/{session_id}/turn/{year}/failure"] = TurnFailureGetInstrumentHandler(
+		o.handlers["GET"]["/v1/sessions/{session_id}/turn/{year}/failure"])
+
 	o.handlers["GET"]["/v1/sessions/{session_id}/turn/{year}"] = TurnGetInstrumentHandler(
 		o.handlers["GET"]["/v1/sessions/{session_id}/turn/{year}"])
 

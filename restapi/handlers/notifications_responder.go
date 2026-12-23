@@ -244,6 +244,9 @@ func (r *NotificationsResponder) canAccess(ctx context.Context, change *notify.R
 	case notify.ResourceChangeTypePlayerControl:
 		// Player control notifications are only for session managers
 		return r.canAccessPlayerControl(sqlH, change)
+	case notify.ResourceChangeTypeTurnFailure:
+		// The reasons of a turn failure are only for session managers
+		return IsSessionManager(sqlH, r.principal.Subject, resourceID)
 	default:
 		return false, nil
 	}

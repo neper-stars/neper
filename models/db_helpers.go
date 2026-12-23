@@ -538,6 +538,48 @@ const (
 	// SessionPlayerRaceDBAIControlTypeColumn is the name of the column containing field "AIControlType" data
 	SessionPlayerRaceDBAIControlTypeColumn = "ai_control_type"
 
+	// TurnFailureAttemptsColumn is the name of the column containing field "Attempts" data
+	TurnFailureAttemptsColumn = "attempts"
+
+	// TurnFailureCreatedAtColumn is the name of the column containing field "CreatedAt" data
+	TurnFailureCreatedAtColumn = "created_at"
+
+	// TurnFailureIDColumn is the name of the column containing field "ID" data
+	TurnFailureIDColumn = "id"
+
+	// TurnFailureSessionIDColumn is the name of the column containing field "SessionID" data
+	TurnFailureSessionIDColumn = "session_id"
+
+	// TurnFailureSummaryColumn is the name of the column containing field "Summary" data
+	TurnFailureSummaryColumn = "summary"
+
+	// TurnFailureYearColumn is the name of the column containing field "Year" data
+	TurnFailureYearColumn = "year"
+
+	// TurnFailureDBTable is the name of the table where TurnFailureDB are stored
+	TurnFailureDBTable = "turn_failure"
+
+	// TurnFailureDBPKeyColumn is the name of the primary key
+	TurnFailureDBPKeyColumn = TurnFailureDBIDColumn
+
+	// TurnFailureDBAttemptsColumn is the name of the column containing field "Attempts" data
+	TurnFailureDBAttemptsColumn = "attempts"
+
+	// TurnFailureDBCreatedAtColumn is the name of the column containing field "CreatedAt" data
+	TurnFailureDBCreatedAtColumn = "created_at"
+
+	// TurnFailureDBIDColumn is the name of the column containing field "ID" data
+	TurnFailureDBIDColumn = "id"
+
+	// TurnFailureDBSessionIDColumn is the name of the column containing field "SessionID" data
+	TurnFailureDBSessionIDColumn = "session_id"
+
+	// TurnFailureDBSummaryColumn is the name of the column containing field "Summary" data
+	TurnFailureDBSummaryColumn = "summary"
+
+	// TurnFailureDBYearColumn is the name of the column containing field "Year" data
+	TurnFailureDBYearColumn = "year"
+
 	// TurnFilesIDColumn is the name of the column containing field "ID" data
 	TurnFilesIDColumn = "id"
 
@@ -648,6 +690,7 @@ var (
 		SessionDBTable,
 		SessionFilesDBTable,
 		SessionPlayerRaceDBTable,
+		TurnFailureDBTable,
 		UserProfileDBTable,
 		UserProfileSessionRelDBTable,
 	}
@@ -853,6 +896,29 @@ var (
 	SessionPlayerRaceDBColumns = append(
 		[]string{ SessionPlayerRaceDBIDColumn },
 		SessionPlayerRaceDBDataColumns...,
+	)
+	// TurnFailureColumns is the list of the columns for the TurnFailure structure
+	TurnFailureColumns = []string{
+		TurnFailureAttemptsColumn,
+		TurnFailureCreatedAtColumn,
+		TurnFailureIDColumn,
+		TurnFailureSessionIDColumn,
+		TurnFailureSummaryColumn,
+		TurnFailureYearColumn,
+	}
+	// TurnFailureDBDataColumns is the list of the columns for the TurnFailureDB structure, expect its primary key
+	TurnFailureDBDataColumns = []string{
+		TurnFailureDBAttemptsColumn,
+		TurnFailureDBCreatedAtColumn,
+		TurnFailureDBSessionIDColumn,
+		TurnFailureDBSummaryColumn,
+		TurnFailureDBYearColumn,
+	}
+
+	// TurnFailureDBColumns is the list of the columns for the TurnFailureDB structure
+	TurnFailureDBColumns = append(
+		[]string{ TurnFailureDBIDColumn },
+		TurnFailureDBDataColumns...,
 	)
 	// TurnFilesColumns is the list of the columns for the TurnFiles structure
 	TurnFilesColumns = []string{
@@ -2499,6 +2565,199 @@ func (t SessionPlayerRaceDBTableSchema) Select() squirrel.SelectBuilder {
 }
 
 // Columns returns the database table column names
+func (s TurnFailure) Columns() []string {
+	return TurnFailureColumns
+}
+
+// Values returns the values for a list of columns. If a column does not exits,
+// the corresponding value is left empty
+func (s TurnFailure) Values(columns ...string) []interface{} {
+	values := make([]interface{}, len(columns))
+	for i, column := range columns {
+		switch column {
+		case "attempts":
+			values[i] = s.Attempts
+		case "created_at":
+			values[i] = s.CreatedAt
+		case "id":
+			values[i] = s.ID
+		case "session_id":
+			values[i] = s.SessionID
+		case "summary":
+			values[i] = s.Summary
+		case "year":
+			values[i] = s.Year
+		}
+	}
+	return values
+}
+
+// ValuesMap returns the values map for a list of columns. If a column does not
+// exits, the corresponding value is left empty
+func (s TurnFailure) ValuesMap(columns ...string) map[string]interface{} {
+	values := make(map[string]interface{})
+	for _, column := range columns {
+		switch column {
+		case "attempts":
+			values["attempts"] = s.Attempts
+		case "created_at":
+			values["created_at"] = s.CreatedAt
+		case "id":
+			values["id"] = s.ID
+		case "session_id":
+			values["session_id"] = s.SessionID
+		case "summary":
+			values["summary"] = s.Summary
+		case "year":
+			values["year"] = s.Year
+		}
+	}
+	return values
+}
+
+// Table returns the database table name
+func (s TurnFailureDB) Table() string {
+	return TurnFailureDBTable
+}
+
+// PKeyColumn returns the database table primary key column name
+func (s TurnFailureDB) PKeyColumn() string {
+	return TurnFailureDBPKeyColumn
+}
+
+// Columns returns the database table column names
+func (s TurnFailureDB) Columns(withPKey bool) []string {
+	if withPKey {
+		return TurnFailureDBColumns
+	}
+	return TurnFailureDBDataColumns
+}
+
+// Values returns the values for a list of columns. If a column does not exits,
+// the corresponding value is left empty
+func (s TurnFailureDB) Values(columns ...string) []interface{} {
+	values := make([]interface{}, len(columns))
+	for i, column := range columns {
+		switch column {
+		case "attempts":
+			values[i] = s.Attempts
+		case "created_at":
+			values[i] = s.CreatedAt
+		case "id":
+			values[i] = s.ID
+		case "session_id":
+			values[i] = s.SessionID
+		case "summary":
+			values[i] = s.Summary
+		case "year":
+			values[i] = s.Year
+		}
+	}
+	return values
+}
+
+// ValuesMap returns the values map for a list of columns. If a column does not
+// exits, the corresponding value is left empty
+func (s TurnFailureDB) ValuesMap(columns ...string) map[string]interface{} {
+	values := make(map[string]interface{})
+	for _, column := range columns {
+		switch column {
+		case "attempts":
+			values["attempts"] = s.Attempts
+		case "created_at":
+			values["created_at"] = s.CreatedAt
+		case "id":
+			values["id"] = s.ID
+		case "session_id":
+			values["session_id"] = s.SessionID
+		case "summary":
+			values["summary"] = s.Summary
+		case "year":
+			values["year"] = s.Year
+		}
+	}
+	return values
+}
+
+func NewTurnFailureDBTableSchema() *TurnFailureDBTableSchema {
+	t := TurnFailureDBTableSchema{}
+	t.Attempts = NewColumn(&t, "attempts")
+	t.CreatedAt = NewColumn(&t, "created_at")
+	t.ID = NewColumn(&t, "id")
+	t.SessionID = NewColumn(&t, "session_id")
+	t.Summary = NewColumn(&t, "summary")
+	t.Year = NewColumn(&t, "year")
+	return &t
+}
+
+type TurnFailureDBTableSchema struct {
+	alias string
+	Attempts Column
+	CreatedAt Column
+	ID Column
+	SessionID Column
+	Summary Column
+	Year Column
+}
+
+// Columns returns the database table column names
+func (t TurnFailureDBTableSchema) Columns(withPKey bool) []string {
+	if withPKey {
+		return TurnFailureDBColumns
+	}
+	return TurnFailureDBDataColumns
+}
+
+// FQColumns returns the database table column names prefixed with the table alias
+func (t TurnFailureDBTableSchema) FQColumns(withPKey bool) []string {
+	var colList []string
+    colList = TurnFailureDBDataColumns
+
+	if withPKey {
+		colList = TurnFailureDBColumns
+	}
+
+    var cols []string
+	for _, col := range colList {
+			cols = append(cols, t.GetName()+"."+col)
+	}
+	return cols
+}
+
+func (t TurnFailureDBTableSchema) As(name string) *TurnFailureDBTableSchema {
+	t.alias = name
+	t.Attempts = NewColumn(&t, "attempts")
+	t.CreatedAt = NewColumn(&t, "created_at")
+	t.ID = NewColumn(&t, "id")
+	t.SessionID = NewColumn(&t, "session_id")
+	t.Summary = NewColumn(&t, "summary")
+	t.Year = NewColumn(&t, "year")
+	return &t
+}
+
+func (t TurnFailureDBTableSchema) GetName() string {
+	if t.alias == "" {
+		return TurnFailureDBTable
+	}
+	return t.alias
+}
+
+func (t TurnFailureDBTableSchema) Sql() string {
+	if t.alias == "" {
+		return TurnFailureDBTable
+	}
+	return TurnFailureDBTable + " AS " + t.alias
+}
+
+func (t TurnFailureDBTableSchema) ToSql() (string, []interface{}, error) {
+	return t.Sql(), nil, nil
+}
+
+func (t TurnFailureDBTableSchema) Select() squirrel.SelectBuilder {
+	return squirrel.Select(t.Columns(true)...).From(t.Sql())
+}
+
+// Columns returns the database table column names
 func (s TurnFiles) Columns() []string {
 	return TurnFilesColumns
 }
@@ -2964,6 +3223,7 @@ func NewDBSchema() *DBSchema {
 		SessionDB: NewSessionDBTableSchema(),
 		SessionFilesDB: NewSessionFilesDBTableSchema(),
 		SessionPlayerRaceDB: NewSessionPlayerRaceDBTableSchema(),
+		TurnFailureDB: NewTurnFailureDBTableSchema(),
 		UserProfileDB: NewUserProfileDBTableSchema(),
 		UserProfileSessionRelDB: NewUserProfileSessionRelDBTableSchema(),
 	}
@@ -2977,6 +3237,7 @@ type DBSchema struct {
 	SessionDB *SessionDBTableSchema
 	SessionFilesDB *SessionFilesDBTableSchema
 	SessionPlayerRaceDB *SessionPlayerRaceDBTableSchema
+	TurnFailureDB *TurnFailureDBTableSchema
 	UserProfileDB *UserProfileDBTableSchema
 	UserProfileSessionRelDB *UserProfileSessionRelDBTableSchema
 }

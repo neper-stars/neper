@@ -178,6 +178,7 @@ paths:
         - session_turn: Visible to session members
         - order_status: Visible to session members
         - pending_registration: Global managers only
+        - turn_failure: Session managers only
 
         Example message:
         ```json
@@ -1066,6 +1067,39 @@ paths:
           $ref: "#/responses/unauthorized"
         403:
           $ref: "#/responses/forbidden"
+        default:
+          $ref: "#/responses/default"
+
+  /v1/sessions/{session_id}/turn/{year}/failure:
+    get:
+      operationId: turnFailureGet
+      summary: "know why a turn could not be generated (managers only)"
+      description: |
+        Returns the last failure of stars! to generate the turn following the given year:
+        which players have orders that block the generation, with the message and a screenshot
+        of stars! each time.
+        Managers receive a turn_failure notification when a report is available.
+        This endpoint is restricted to session managers and global managers only.
+      parameters:
+        - name: "session_id"
+          in: "path"
+          type: "string"
+          required: true
+        - name: "year"
+          in: "path"
+          type: "integer"
+          required: true
+      responses:
+        200:
+          description: "the last failure for this year"
+          schema:
+            $ref: "neper-types.yaml#/definitions/turn_failure"
+        401:
+          $ref: "#/responses/unauthorized"
+        403:
+          $ref: "#/responses/forbidden"
+        404:
+          $ref: "#/responses/notfound"
         default:
           $ref: "#/responses/default"
 

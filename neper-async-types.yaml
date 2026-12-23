@@ -25,6 +25,7 @@ definitions:
           - session_player_race
           - pending_registration
           - player_control
+          - turn_failure
       id:
         type: string
         description: The resource ID
@@ -112,6 +113,28 @@ definitions:
         type: integer
         format: int64
         description: The game year for which orders were submitted
+
+  turn-failure-meta:
+    type: object
+    x-go-name: TurnFailureMeta
+    description: |
+      Metadata for turn_failure notifications. The resource ID is the session ID.
+      Sent when stars! could not generate a turn. Only session managers receive these notifications.
+      The details, with screenshots, are at /v1/sessions/{session_id}/turn/{year}/failure
+    properties:
+      year:
+        type: integer
+        format: int64
+        description: The game year of the orders that could not be used
+      summary:
+        type: string
+        description: One sentence with the blocking and passing players
+      blocking_players:
+        type: array
+        description: Player orders (0-indexed) of the players whose orders block the generation
+        items:
+          type: integer
+          format: int64
 
   registration-approval-meta:
     type: object
