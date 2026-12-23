@@ -53,7 +53,8 @@ type Runner struct {
 	prefix             *wine.Prefix // wine prefix manager
 	xvfbProcess        *cmd.Cmd     // the xvfbProcess we launch at startup
 	xvfbStatusChan     <-chan cmd.Status
-	initialized        bool // true after Init() completes successfully
+	screenDir          string // where Xvfb keeps the content of its screen, see Screenshot
+	initialized        bool   // true after Init() completes successfully
 }
 
 func expand(input string) (string, error) {
@@ -130,8 +131,14 @@ func (r *Runner) IsXvfbRunning() bool {
 }
 
 func (r *Runner) initialize() error {
+	screenDir, err := os.MkdirTemp("", "neper-screen-")
+	if err != nil {
+		r.log.Err(err).Msg("failed to create the directory of the virtual screen")
+		return err
+	}
+	r.screenDir = screenDir
 	// we don't need a big screen...
-	xvfbArgs := []string{r.displayName(), "-screen", "0", "1024x768x16"}
+	xvfbArgs := []string{r.displayName(), "-screen", "0", "1024x768x16", "-fbdir", screenDir}
 	r.xvfbProcess = cmd.NewCmd(xvfb, xvfbArgs...)
 	r.log.Debug().Msg("starting Xvfb virtual X server... giving it 3 seconds")
 	r.xvfbStatusChan = r.xvfbProcess.Start()
@@ -151,6 +158,11 @@ func (r *Runner) Shutdown() {
 	if r == nil || r.xvfbProcess == nil {
 		return
 	}
+	defer func() {
+		if err := os.RemoveAll(r.screenDir); err != nil {
+			r.log.Err(err).Msg("failed to remove the directory of the virtual screen")
+		}
+	}()
 	pid := r.xvfbProcess.Status().PID
 	r.log.Debug().Msg("shutting down Xvfb server")
 	if err := r.xvfbProcess.Stop(); err != nil {
