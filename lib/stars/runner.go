@@ -8,6 +8,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 
 	"github.com/go-cmd/cmd"
@@ -23,6 +24,9 @@ const (
 	executableDirDriveLetter = "x:"
 	starsExecutableName      = "stars.exe"
 	starsININame             = "Stars.ini"
+
+	// wineScreenKey is where wine keeps the screen settings of 16-bit programs
+	wineScreenKey = `HKCU\Software\Wine\AppDefaults\winevdm.exe\X11 Driver`
 )
 
 type RunnerOptions struct {
@@ -215,6 +219,7 @@ func (r *Runner) checks() error {
 		r.log.Err(err).Msg("Stars.ini file could not be created in the windows directory")
 		return err
 	}
+	r.ignoreWindowManager()
 	if err := r.ensureDriveLetters(); err != nil {
 		r.log.Err(err).Msg("could not setup required drive letters for wine")
 		return err
@@ -228,6 +233,24 @@ func (r *Runner) checks() error {
 		return err
 	}
 	return nil
+}
+
+// ignoreWindowManager tells wine that no window manager takes care of the windows of
+// stars!. There is none on our virtual screen, and without this wine waits 2 seconds
+// for its answer each time stars! closes its window, so for every turn.
+//
+// The setting is only for winevdm.exe, which runs the 16-bit programs: the prefix may
+// also be used by other programs, on a real screen.
+func (r *Runner) ignoreWindowManager() {
+	stdOut, stdErr, err := r.prefix.RunWine("reg", "add", wineScreenKey, "/v", "Managed", "/d", "N", "/f")
+	r.prefix.KillWineserver() // this also writes the registry on disk
+	if err != nil {
+		// turns are slower, but they work
+		r.log.Warn().Err(err).
+			Str("stdOut", strings.Join(stdOut, " ")).
+			Str("stdErr", strings.Join(stdErr, " ")).
+			Msg("failed to change the wine settings, turns will take 2 more seconds")
+	}
 }
 
 func (r *Runner) ensureDriveLetters() error {
