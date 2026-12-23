@@ -30,7 +30,7 @@ func TestInvite(t *testing.T) {
 
 	t.Run("boromir_cannot_invite_to_shire", func(t *testing.T) {
 		boromirNickName := "BoromirDúnedain"
-		require.Equal(t, http.StatusOK, tester.MustPostJSON("/api/v1/auth/authenticate", JSONObj{
+		require.Equal(t, http.StatusOK, tester.MustPostJSON("/api/v1/auth/authenticate", JSONObj{ // #nosec G101 -- key of a test fixture
 			"nickname": boromirNickName,
 			"apikey":   "apikeyBoromir",
 		}, &token))

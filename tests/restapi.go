@@ -204,7 +204,7 @@ func (tester *APITester) ResetDB(configUpdate ...RestAPIConfigUpdate) {
 		return time.Now()
 	}
 
-	testTokenOptions := auth.TokenOptions{
+	testTokenOptions := auth.TokenOptions{ // #nosec G101 -- secret only used by the tests
 		Secret:             "796085333b87c6ec9e35b270861cebf4e6b94611439d01baecada6a81624960c",
 		ExpirationOpt:      nil,
 		Expiration:         0,
