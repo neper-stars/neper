@@ -55,6 +55,7 @@ Users only receive notifications for resources they can access:
 | Race              | Race belongs to this user                         |
 | Ruleset           | User can access the session that owns the ruleset |
 | SessionPlayerRace | User is a member of the session                   |
+| TurnFailure       | User is a manager of the session                  |
 
 Global managers can see all notifications.
 
@@ -64,3 +65,20 @@ Global managers can see all notifications.
 - `lib/notify/subjects.go` - NATS subject constants
 - `restapi/handlers/notifications_responder.go` - WebSocket responder with access filtering
 - `restapi/handlers/notifications_get.go` - HTTP handler that upgrades to WebSocket
+
+## Orders that block a turn
+
+stars! shows an error window and waits for a click when it refuses some orders. Nobody gets
+the next turn then. Neper has two protections:
+
+1. **Sanity checks** (`lib/stars/sanitycheck.go`): orders are refused with a 400 error when they
+   are submitted if they are known to block stars!. New checks go in the `sanityChecks` list, or in
+   `orders.Check` of houston when they are about the content of the file.
+2. **Diagnosis** (`lib/stars/diagnosis.go`): when stars! does not finish before the timeout, Neper
+   takes a screenshot and tries again in a temporary directory, without any orders and then with the
+   orders of each player alone. The report tells which players are blocking or passing, with the
+   message and a screenshot of stars! for each failure. It is stored in the `turn_failure` table,
+   managers get a `turn_failure` notification and read it at
+   `GET /v1/sessions/{session_id}/turn/{year}/failure`.
+
+The diagnosis takes as long as the timeout for each blocking player. Other turns wait meanwhile.

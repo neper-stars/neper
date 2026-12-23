@@ -112,6 +112,22 @@ func (h *TurnSubmitHandler) handle(
 	}
 
 	numPlayers := len(sessionFilesDB.Turns)
+	if playerOrder >= int64(numPlayers) {
+		return nil, errs.NewErrInvalidSomething(fmt.Sprintf("there is no turn for player %d", playerOrder))
+	}
+	turnFile, err := stars.B64Decode(sessionFilesDB.Turns[playerOrder].B64Data)
+	if err != nil {
+		return nil, err
+	}
+	if err := stars.SanityCheckOrders(stars.SubmittedOrders{OrderFile: data, TurnFile: turnFile}); err != nil {
+		if errors.Is(err, errs.ErrInvalid) {
+			log.Warn().Err(err).Msg("refused orders that would block the turn")
+			return nil, err
+		}
+		// the player did nothing wrong, do not prevent them from playing
+		log.Err(err).Msg("could not check the submitted orders, accepting them")
+	}
+
 	if len(sessionFilesDB.Orders) == 0 {
 		// initialize the orders
 		for i := 0; i < numPlayers; i++ {

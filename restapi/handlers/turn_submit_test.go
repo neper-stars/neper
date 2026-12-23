@@ -15,6 +15,7 @@ import (
 	"orus.io/orus-io/go-orusapi/testutils"
 
 	"github.com/neper-stars/neper/fixtures"
+	errs "github.com/neper-stars/neper/lib/errors"
 	"github.com/neper-stars/neper/lib/sessionSubmitter"
 	"github.com/neper-stars/neper/lib/stars"
 	"github.com/neper-stars/neper/migration"
@@ -130,6 +131,22 @@ func TestSubmitTurn(t *testing.T) {
 	turnSubmitter := sessionSubmitter.NewTestSessionSubmitter(&log)
 
 	handler := NewTurnSubmitHandler(&log, testdb.DB, turnSubmitter, nil)
+	t.Run("merry_submits_orders_that_block_the_turn", func(t *testing.T) {
+		blocking, err := os.ReadFile("fixtures/merryvsgollum/blocking.x1")
+		require.NoError(t, err)
+		params := operations.TurnSubmitParams{
+			SessionID: sessionID,
+			Turnfile:  &types.Order{B64Data: stars.B64Encode(blocking)},
+			Year:      2400,
+		}
+		_, err = handler.handle(ctx, params, &models.Principal{
+			StandardClaims: jwt.StandardClaims{Subject: "merryID"},
+		})
+		require.ErrorIs(t, err, errs.ErrInvalid)
+		assert.Contains(t, err.Error(), "battle plan")
+		assert.Empty(t, turnSubmitter.Msgs)
+	})
+
 	// we cannot test the websocket upgrade in a unit test because we are not
 	// at the right layer.
 	// to test websockets you should go to the integration tests
