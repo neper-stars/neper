@@ -212,6 +212,24 @@ func lastSessionFilesQuery(sessionID string) sq.SelectBuilder {
 		).OrderBy(models.SessionFilesDBYearColumn + " DESC").Limit(1)
 }
 
+// allOrdersSubmitted returns true if the turn can be generated: nobody has to submit
+// orders anymore. The game engine plays the bots and the players under AI control.
+func allOrdersSubmitted(sessionFiles models.SessionFilesDB, players []models.SessionPlayerRaceDB) bool {
+	ready := sessionFiles.ReadyPlayers()
+	if len(ready) == 0 {
+		return false
+	}
+	for _, player := range players {
+		if player.IsBot || player.AIControlType != nil {
+			continue
+		}
+		if player.PlayerOrder >= int64(len(ready)) || !ready[player.PlayerOrder] {
+			return false
+		}
+	}
+	return true
+}
+
 func invitationQuery(userProfileID, invitationID string) sq.SelectBuilder {
 	return database.SQ.
 		Select().

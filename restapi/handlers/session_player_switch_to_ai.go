@@ -143,7 +143,7 @@ func (h *SessionPlayerSwitchToAIHandler) handle(
 
 	// After switching a player to AI, check if all remaining human players have submitted
 	// If so, trigger turn generation (similar to turn_submit.go logic)
-	h.checkAndTriggerTurnGeneration(ctx, sessionID, sessionFilesDB, sessionPlayerRaces, playerOrder)
+	h.checkAndTriggerTurnGeneration(ctx, sessionID, sessionFilesDB, sessionPlayerRaces)
 
 	return nil
 }
@@ -152,38 +152,12 @@ func (h *SessionPlayerSwitchToAIHandler) handle(
 // and triggers turn generation if they have
 func (h *SessionPlayerSwitchToAIHandler) checkAndTriggerTurnGeneration(
 	ctx context.Context, sessionID string, sessionFilesDB models.SessionFilesDB,
-	sessionPlayerRaces []models.SessionPlayerRaceDB, switchedPlayerOrder int,
+	sessionPlayerRaces []models.SessionPlayerRaceDB,
 ) {
 	log := *zerolog.Ctx(ctx)
 
-	readyPlayers := sessionFilesDB.ReadyPlayers()
-	if len(readyPlayers) == 0 {
-		return
-	}
-
-	allPlayersReady := true
-	for _, race := range sessionPlayerRaces {
-		if race.IsBot {
-			// Bots are never "ready" - the game engine plays their turn
-			continue
-		}
-		// The player we just switched is now AI-controlled
-		if int(race.PlayerOrder) == switchedPlayerOrder {
-			continue
-		}
-		if race.AIControlType != nil {
-			// AI-controlled humans don't need to submit orders
-			continue
-		}
-		// Check if this player has submitted orders (by player order, not slice index)
-		playerOrder := int(race.PlayerOrder)
-		if playerOrder >= len(readyPlayers) || !readyPlayers[playerOrder] {
-			allPlayersReady = false
-			break
-		}
-	}
-
-	if allPlayersReady {
+	// The player we just switched is already AI-controlled in sessionPlayerRaces
+	if allOrdersSubmitted(sessionFilesDB, sessionPlayerRaces) {
 		log.Info().
 			Str("sessionID", sessionID).
 			Int64("year", sessionFilesDB.Year).

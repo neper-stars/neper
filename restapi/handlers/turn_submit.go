@@ -152,8 +152,6 @@ func (h *TurnSubmitHandler) handle(
 	}
 
 	// verify if all players are ready
-	readyPlayers := sessionFilesDB.ReadyPlayers()
-
 	var sessionPlayerRaces []models.SessionPlayerRaceDB
 	query = sessionPlayerRaceForSessionQuery(params.SessionID)
 	if err := sqlH.Select(&sessionPlayerRaces, query); err != nil {
@@ -161,28 +159,7 @@ func (h *TurnSubmitHandler) handle(
 		return nil, err
 	}
 
-	var allPlayersReady = true
-	if len(readyPlayers) == 0 {
-		allPlayersReady = false
-	} else {
-		for i, race := range sessionPlayerRaces {
-			if race.IsBot {
-				// bots are never "ready", the game engine
-				// plays their turn when all other players are ready,
-				// and we ask it to generate a turn
-				continue
-			}
-			if race.AIControlType != nil {
-				// AI-controlled humans don't need to submit orders,
-				// the game engine plays their turn like bots
-				continue
-			}
-			if !readyPlayers[i] {
-				allPlayersReady = false
-				break
-			}
-		}
-	}
+	allPlayersReady := allOrdersSubmitted(sessionFilesDB, sessionPlayerRaces)
 
 	if err := tx.Commit(); err != nil {
 		h.log.Err(err).Str("sessionID", params.SessionID).Msg("failed save turn into DB")
