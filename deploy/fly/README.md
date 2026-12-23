@@ -85,39 +85,7 @@ git push origin v1.0.0
 
 ## GitHub Actions CI/CD
 
-The workflow in `.github/workflows/fly-deploy.yml` deploys on:
-- **After Release workflow succeeds** - automatically triggered when the Release workflow (lint, test, vulncheck, docker push) completes successfully on a tag
-- **Manual trigger** from GitHub UI
-
-### Setup GitHub Environment
-
-The workflow uses a GitHub environment called `production` for deployment protection and secrets isolation.
-
-1. **Create the environment:**
-   - Go to your repository on GitHub
-   - Navigate to **Settings** → **Environments**
-   - Click **New environment**
-   - Name: `production`
-   - Click **Configure environment**
-
-2. **Optional: Add protection rules**
-   - Enable **Required reviewers** to require approval before deploys
-   - Enable **Wait timer** to add a delay before deployment starts
-   - Restrict **Deployment branches** to only allow tags or specific branches
-
-3. **Generate Fly.io deploy token:**
-   ```bash
-   flyctl tokens create deploy -x 999999h
-   ```
-
-4. **Add secret to the environment:**
-   - In the environment configuration page, scroll to **Environment secrets**
-   - Click **Add secret**
-   - Name: `FLY_API_TOKEN`
-   - Value: paste the token from step 3
-   - Click **Add secret**
-
-> **Note:** Environment secrets are only available to jobs that reference that environment. This is more secure than repository-level secrets as it allows for additional protection rules.
+Nothing is deployed automatically: releases only build the binary and the Docker image.
 
 ## Useful Commands
 
