@@ -131,4 +131,18 @@ func TestTurnFailure(t *testing.T) {
 		r, g, b, _ := picture.At(picture.Bounds().Dx()/2, picture.Bounds().Dy()/2-25).RGBA()
 		assert.NotZero(t, r+g+b, "the window of stars! should be visible")
 	}
+
+	// the manager discards the blocking orders, then merry can submit again
+	good := readOrder("Game.x1")
+	assert.NotEqual(t, http.StatusOK, tester.MustPutJSON(turnURL, &good, nil), "merry has already submitted")
+	discardMerry := models.TurnUnblockRequest{DiscardOrders: []int64{0}}
+	tester.SetHeader("Authorization", gollum)
+	require.Equal(t, http.StatusForbidden, tester.MustPostJSON(turnURL+"/unblock", &discardMerry, nil))
+	tester.SetHeader("Authorization", merry)
+	require.Equal(t, http.StatusNoContent, tester.MustPostJSON(turnURL+"/unblock", &discardMerry, nil))
+	assert.Equal(t, http.StatusNotFound, tester.MustGetJSON(turnURL+"/failure", nil))
+	require.Equal(t, http.StatusOK, tester.MustPutJSON(turnURL, &good, nil))
+	assert.Eventually(t, func() bool {
+		return tester.MustGetJSON("/api/v1/sessions/merryvsgollumID/turn/2401", nil) == http.StatusOK
+	}, 30*time.Second, 500*time.Millisecond, "the next turn must be generated")
 }

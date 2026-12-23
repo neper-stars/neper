@@ -69,7 +69,7 @@ Global managers can see all notifications.
 ## Orders that block a turn
 
 stars! shows an error window and waits for a click when it refuses some orders. Nobody gets
-the next turn then. Neper has two protections:
+the next turn then. Neper has three protections:
 
 1. **Sanity checks** (`lib/stars/sanitycheck.go`): orders are refused with a 400 error when they
    are submitted if they are known to block stars!. New checks go in the `sanityChecks` list, or in
@@ -80,5 +80,10 @@ the next turn then. Neper has two protections:
    message and a screenshot of stars! for each failure. It is stored in the `turn_failure` table,
    managers get a `turn_failure` notification and read it at
    `GET /v1/sessions/{session_id}/turn/{year}/failure`.
+3. **Unblocking** (`restapi/handlers/turn_unblock.go`): with
+   `POST /v1/sessions/{session_id}/turn/{year}/unblock`, a manager discards the orders of the
+   blocking players, who can then submit new ones. The turn is generated when everyone has
+   submitted. Without any player in the request, stars! tries again with the same orders. This
+   removes the failure, and managers get a `turn_failure` notification with the action `deleted`.
 
 The diagnosis takes as long as the timeout for each blocking player. Other turns wait meanwhile.

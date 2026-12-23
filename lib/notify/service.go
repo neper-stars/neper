@@ -192,6 +192,14 @@ func (s *Service) PublishTurnFailure(sessionID string, year int64, summary strin
 	})
 }
 
+// PublishTurnUnblocked is a convenience method for turn failures solved by a manager
+// Only the managers of the session receive it
+func (s *Service) PublishTurnUnblocked(sessionID string, year int64) error {
+	return s.PublishWithMetadata(ResourceChangeTypeTurnFailure, sessionID, ResourceChangeActionDeleted, TurnFailureMeta{
+		Year: year,
+	})
+}
+
 // PublishOrderStatusUpdate is a convenience method for order status updates
 // This is sent when a player submits their orders for a turn
 func (s *Service) PublishOrderStatusUpdate(sessionID string, year int64) error {

@@ -9,6 +9,7 @@ import (
 type NotifyService interface {
 	PublishPlayerControlUpdate(sessionID string, playerOrder int64, aiControlType *string) error
 	PublishOrderStatusUpdate(sessionID string, year int64) error
+	PublishTurnUnblocked(sessionID string, year int64) error
 }
 
 // TestNotifyService does not send any messages but keeps them
@@ -57,6 +58,13 @@ func (s *TestNotifyService) PublishPlayerControlUpdate(sessionID string, playerO
 // PublishOrderStatusUpdate records an order status update notification
 func (s *TestNotifyService) PublishOrderStatusUpdate(sessionID string, year int64) error {
 	return s.PublishWithMetadata(ResourceChangeTypeOrderStatus, sessionID, ResourceChangeActionUpdated, OrderStatusMeta{
+		Year: year,
+	})
+}
+
+// PublishTurnUnblocked records the end of a turn failure
+func (s *TestNotifyService) PublishTurnUnblocked(sessionID string, year int64) error {
+	return s.PublishWithMetadata(ResourceChangeTypeTurnFailure, sessionID, ResourceChangeActionDeleted, TurnFailureMeta{
 		Year: year,
 	})
 }

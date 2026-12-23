@@ -205,6 +205,10 @@ func (o *NeperAPI) LoggingInstrumentHandlers() {
 		"", "turnSubmit",
 	)(o.handlers["PUT"]["/v1/sessions/{session_id}/turn/{year}"])
 
+	o.handlers["POST"]["/v1/sessions/{session_id}/turn/{year}/unblock"] = LogOperation(
+		"", "turnUnblock",
+	)(o.handlers["POST"]["/v1/sessions/{session_id}/turn/{year}/unblock"])
+
 	o.handlers["POST"]["/v1/user_profiles"] = LogOperation(
 		"", "userProfileCreate",
 	)(o.handlers["POST"]["/v1/user_profiles"])

@@ -13,7 +13,8 @@ import (
 )
 
 // TurnFailureMeta Metadata for turn_failure notifications. The resource ID is the session ID.
-// Sent when stars! could not generate a turn. Only session managers receive these notifications.
+// Sent when stars! could not generate a turn (created), and when a manager unblocked it
+// (deleted, only with the year). Only session managers receive these notifications.
 // The details, with screenshots, are at /v1/sessions/{session_id}/turn/{year}/failure
 //
 //

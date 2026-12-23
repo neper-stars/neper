@@ -815,6 +815,18 @@ definitions:
       attempts:
         $ref: "#/definitions/turn_attempt_list"
 
+  turn_unblock_request:
+    type: object
+    description: how to unblock a turn that could not be generated
+    properties:
+      discard_orders:
+        type: array
+        description: |
+          players (0-indexed) whose orders are discarded, they can submit new ones.
+          Empty to try again with the same orders.
+        items:
+          type: integer
+
   turn_attempt_list:
     type: array
     items:

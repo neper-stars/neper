@@ -221,6 +221,8 @@ func ConfigureAPI(api *operations.NeperAPI, server *orusapi.Server, config Confi
 	api.TurnFailureGetHandler = handlers.NewTurnFailureGetHandler(config.DB)
 
 	turnSubmitter := sessionSubmitter.NewSessionSubmitter(&config.Log, config.NatsClientConn)
+	// discard the orders blocking a turn and try again (managers only)
+	api.TurnUnblockHandler = handlers.NewTurnUnblockHandler(config.DB, turnSubmitter, config.NotifyService)
 	// switch player to AI control (managers only - modifies .hst file)
 	api.SessionPlayerSwitchToAIHandler = handlers.NewSessionPlayerSwitchToAIHandler(&config.Log, config.DB, turnSubmitter, config.NotifyService)
 	// switch player to human control (managers only - modifies .hst file)

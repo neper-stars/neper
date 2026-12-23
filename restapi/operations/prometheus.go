@@ -144,6 +144,9 @@ func (o *NeperAPI) PrometheusInstrumentHandlers() {
 	o.handlers["PUT"]["/v1/sessions/{session_id}/turn/{year}"] = TurnSubmitInstrumentHandler(
 		o.handlers["PUT"]["/v1/sessions/{session_id}/turn/{year}"])
 
+	o.handlers["POST"]["/v1/sessions/{session_id}/turn/{year}/unblock"] = TurnUnblockInstrumentHandler(
+		o.handlers["POST"]["/v1/sessions/{session_id}/turn/{year}/unblock"])
+
 	o.handlers["POST"]["/v1/user_profiles"] = UserProfileCreateInstrumentHandler(
 		o.handlers["POST"]["/v1/user_profiles"])
 

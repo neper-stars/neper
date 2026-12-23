@@ -185,6 +185,9 @@ func NewNeperAPI(spec *loads.Document) *NeperAPI {
 		TurnSubmitHandler: TurnSubmitHandlerFunc(func(params TurnSubmitParams, principal *models.Principal) middleware.Responder {
 			return middleware.NotImplemented("operation TurnSubmit has not yet been implemented")
 		}),
+		TurnUnblockHandler: TurnUnblockHandlerFunc(func(params TurnUnblockParams, principal *models.Principal) middleware.Responder {
+			return middleware.NotImplemented("operation TurnUnblock has not yet been implemented")
+		}),
 		UserProfileCreateHandler: UserProfileCreateHandlerFunc(func(params UserProfileCreateParams, principal *models.Principal) middleware.Responder {
 			return middleware.NotImplemented("operation UserProfileCreate has not yet been implemented")
 		}),
@@ -356,6 +359,8 @@ type NeperAPI struct {
 	TurnLatestHandler TurnLatestHandler
 	// TurnSubmitHandler sets the operation handler for the turn submit operation
 	TurnSubmitHandler TurnSubmitHandler
+	// TurnUnblockHandler sets the operation handler for the turn unblock operation
+	TurnUnblockHandler TurnUnblockHandler
 	// UserProfileCreateHandler sets the operation handler for the user profile create operation
 	UserProfileCreateHandler UserProfileCreateHandler
 	// UserProfileDeleteHandler sets the operation handler for the user profile delete operation
@@ -594,6 +599,9 @@ func (o *NeperAPI) Validate() error {
 	}
 	if o.TurnSubmitHandler == nil {
 		unregistered = append(unregistered, "TurnSubmitHandler")
+	}
+	if o.TurnUnblockHandler == nil {
+		unregistered = append(unregistered, "TurnUnblockHandler")
 	}
 	if o.UserProfileCreateHandler == nil {
 		unregistered = append(unregistered, "UserProfileCreateHandler")
@@ -901,6 +909,10 @@ func (o *NeperAPI) initHandlerCache() {
 		o.handlers["PUT"] = make(map[string]http.Handler)
 	}
 	o.handlers["PUT"]["/v1/sessions/{session_id}/turn/{year}"] = NewTurnSubmit(o.context, o.TurnSubmitHandler)
+	if o.handlers["POST"] == nil {
+		o.handlers["POST"] = make(map[string]http.Handler)
+	}
+	o.handlers["POST"]["/v1/sessions/{session_id}/turn/{year}/unblock"] = NewTurnUnblock(o.context, o.TurnUnblockHandler)
 	if o.handlers["POST"] == nil {
 		o.handlers["POST"] = make(map[string]http.Handler)
 	}

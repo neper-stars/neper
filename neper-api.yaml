@@ -1103,6 +1103,45 @@ paths:
         default:
           $ref: "#/responses/default"
 
+  /v1/sessions/{session_id}/turn/{year}/unblock:
+    post:
+      operationId: turnUnblock
+      summary: "unblock a turn that could not be generated (managers only)"
+      description: |
+        Discards the orders of the given players: they can submit new ones, and the turn is
+        generated when everyone has submitted. If nobody has to submit new orders (no player
+        given, or only players under AI control), the generation is tried again immediately.
+
+        Only possible when the turn has a failure (see turnFailureGet), which is then removed.
+        This endpoint is restricted to session managers and global managers only.
+      parameters:
+        - name: "session_id"
+          in: "path"
+          type: "string"
+          required: true
+        - name: "year"
+          in: "path"
+          type: "integer"
+          required: true
+        - name: "unblock_request"
+          in: "body"
+          required: true
+          schema:
+            $ref: "neper-types.yaml#/definitions/turn_unblock_request"
+      responses:
+        204:
+          description: "the turn is unblocked"
+        400:
+          $ref: "#/responses/invalid"
+        401:
+          $ref: "#/responses/unauthorized"
+        403:
+          $ref: "#/responses/forbidden"
+        412:
+          $ref: "#/responses/preconditionfailed"
+        default:
+          $ref: "#/responses/default"
+
   /v1/sessions/{session_id}/orders/{year}:
     get:
       operationId: ordersStatus

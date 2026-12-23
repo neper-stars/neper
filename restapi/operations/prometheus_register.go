@@ -188,6 +188,10 @@ func RegisterPrometheus(reg prometheus.Registerer) {
 		turnSubmitHandlerInFlight,
 	)
 	reg.MustRegister(
+		turnUnblockHandlerDuration,
+		turnUnblockHandlerInFlight,
+	)
+	reg.MustRegister(
 		userProfileCreateHandlerDuration,
 		userProfileCreateHandlerInFlight,
 	)

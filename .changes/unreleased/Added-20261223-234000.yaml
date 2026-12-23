@@ -1,0 +1,3 @@
+kind: Added
+body: session managers can unblock a turn with POST /v1/sessions/{session_id}/turn/{year}/unblock, it discards the orders of the blocking players, who can then submit new ones, or tries again with the same orders
+time: 2026-12-23T23:40:00.000000000+01:00

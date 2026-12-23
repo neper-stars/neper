@@ -1518,6 +1518,55 @@ func init() {
         }
       }
     },
+    "/v1/sessions/{session_id}/turn/{year}/unblock": {
+      "post": {
+        "description": "Discards the orders of the given players: they can submit new ones, and the turn is\ngenerated when everyone has submitted. If nobody has to submit new orders (no player\ngiven, or only players under AI control), the generation is tried again immediately.\n\nOnly possible when the turn has a failure (see turnFailureGet), which is then removed.\nThis endpoint is restricted to session managers and global managers only.\n",
+        "summary": "unblock a turn that could not be generated (managers only)",
+        "operationId": "turnUnblock",
+        "parameters": [
+          {
+            "type": "string",
+            "name": "session_id",
+            "in": "path",
+            "required": true
+          },
+          {
+            "type": "integer",
+            "name": "year",
+            "in": "path",
+            "required": true
+          },
+          {
+            "name": "unblock_request",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "neper-types.yaml#/definitions/turn_unblock_request"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "the turn is unblocked"
+          },
+          "400": {
+            "$ref": "#/responses/invalid"
+          },
+          "401": {
+            "$ref": "#/responses/unauthorized"
+          },
+          "403": {
+            "$ref": "#/responses/forbidden"
+          },
+          "412": {
+            "$ref": "#/responses/preconditionfailed"
+          },
+          "default": {
+            "$ref": "#/responses/default"
+          }
+        }
+      }
+    },
     "/v1/user_profiles": {
       "get": {
         "operationId": "userProfileList",
@@ -3938,6 +3987,70 @@ func init() {
         }
       }
     },
+    "/v1/sessions/{session_id}/turn/{year}/unblock": {
+      "post": {
+        "description": "Discards the orders of the given players: they can submit new ones, and the turn is\ngenerated when everyone has submitted. If nobody has to submit new orders (no player\ngiven, or only players under AI control), the generation is tried again immediately.\n\nOnly possible when the turn has a failure (see turnFailureGet), which is then removed.\nThis endpoint is restricted to session managers and global managers only.\n",
+        "summary": "unblock a turn that could not be generated (managers only)",
+        "operationId": "turnUnblock",
+        "parameters": [
+          {
+            "type": "string",
+            "name": "session_id",
+            "in": "path",
+            "required": true
+          },
+          {
+            "type": "integer",
+            "name": "year",
+            "in": "path",
+            "required": true
+          },
+          {
+            "name": "unblock_request",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/turnUnblockRequest"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "the turn is unblocked"
+          },
+          "400": {
+            "description": "invalid client request",
+            "schema": {
+              "$ref": "#/definitions/error"
+            }
+          },
+          "401": {
+            "description": "Invalid credentials",
+            "schema": {
+              "$ref": "#/definitions/error"
+            }
+          },
+          "403": {
+            "description": "Access forbidden",
+            "schema": {
+              "$ref": "#/definitions/error"
+            }
+          },
+          "412": {
+            "description": "Precondition not met",
+            "schema": {
+              "$ref": "#/definitions/error"
+            }
+          },
+          "default": {
+            "description": "Generic error response",
+            "schema": {
+              "$ref": "#/definitions/error"
+            }
+          }
+        }
+      }
+    },
     "/v1/user_profiles": {
       "get": {
         "operationId": "userProfileList",
@@ -5268,6 +5381,19 @@ func init() {
           "package": "github.com/neper-stars/neper/models/types"
         },
         "type": "TurnList"
+      }
+    },
+    "turnUnblockRequest": {
+      "description": "how to unblock a turn that could not be generated",
+      "type": "object",
+      "properties": {
+        "discard_orders": {
+          "description": "players (0-indexed) whose orders are discarded, they can submit new ones.\nEmpty to try again with the same orders.\n",
+          "type": "array",
+          "items": {
+            "type": "integer"
+          }
+        }
       }
     },
     "user": {
