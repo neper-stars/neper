@@ -20,11 +20,16 @@ import (
 
 	errs "github.com/neper-stars/neper/lib/errors"
 	"github.com/neper-stars/neper/lib/notify"
+	"github.com/neper-stars/neper/lib/wine"
 	"github.com/neper-stars/neper/models"
 )
 
 const (
 	SubjectTurnNeedsGeneration = "Turn.NeedsGeneration"
+
+	// maxWaitingTurns is the number of turns that can wait while another one is
+	// generated. NATS drops the messages that come after.
+	maxWaitingTurns = 1024
 )
 
 // TurnGenerator listens on NATs for Turn.NeedsGeneration subjects
@@ -101,7 +106,7 @@ func (g *TurnGenerator) Run(ctx context.Context) {
 
 	ctx, fn := context.WithCancel(ctx)
 	g.cancelFunc = fn
-	needsGenerationChan := make(chan *nats.Msg)
+	needsGenerationChan := make(chan *nats.Msg, maxWaitingTurns)
 
 	// we want to listen on the SubjectTurnNeedsGeneration and SubjectTurnWant subjects
 	turnNeedsGenerationSub, err := g.natsConn.ChanSubscribe(SubjectTurnNeedsGeneration, needsGenerationChan)
@@ -128,7 +133,7 @@ func (g *TurnGenerator) Run(ctx context.Context) {
 			return
 		case msg := <-needsGenerationChan:
 			g.log.Debug().Str("data", string(msg.Data)).Msg("turnNeedsGeneration message received")
-			if err := g.needsGeneration(msg); err != nil {
+			if err := g.needsGeneration(ctx, msg); err != nil {
 				// no need to log, this is already logged
 				continue
 			}
@@ -154,8 +159,9 @@ type NeedsGenerationMsg struct {
 }
 
 // needsGeneration will be called when we receive a message telling us we need to
-// generate a new turn
-func (g *TurnGenerator) needsGeneration(msg *nats.Msg) error {
+// generate a new turn. A shutdown (runCtx is done) does not interrupt the generation,
+// only the search for the reason of a failure.
+func (g *TurnGenerator) needsGeneration(runCtx context.Context, msg *nats.Msg) error {
 	ctx := context.Background()
 	var needsGenerationMsg NeedsGenerationMsg
 	err := json.Unmarshal(msg.Data, &needsGenerationMsg)
@@ -167,6 +173,12 @@ func (g *TurnGenerator) needsGeneration(msg *nats.Msg) error {
 	err = g.genTurn(ctx, needsGenerationMsg.SessionID, needsGenerationMsg.Year)
 	if err != nil {
 		g.log.Err(err).Msg("failed to generate turn with stars.exe")
+		var timeout *TurnTimeoutError
+		if errors.As(err, &timeout) {
+			if err := g.reportFailure(runCtx, needsGenerationMsg.SessionID, needsGenerationMsg.Year, timeout); err != nil {
+				g.log.Err(err).Str("sessionID", needsGenerationMsg.SessionID).Msg("failed to report the turn failure")
+			}
+		}
 		return err
 	}
 
@@ -393,9 +405,18 @@ func (r *Runner) newTurn(ctx context.Context, sessionID string) error {
 	hostWFilePath := r.wPathJoin(r.wSessionSaveDir(sessionID), hostBaseFilename)
 	// Load the host file, generate 1 turn and quit.
 	// wine stars.exe -g game.hst
-	stdOut, stdErr, err := r.prefix.RunWine(r.wStarsExecutablePath(), "-g", hostWFilePath)
+	var screenshot []byte
+	stdOut, stdErr, err := r.prefix.RunWineWatched(func() {
+		var err error
+		if screenshot, err = r.Screenshot(); err != nil {
+			r.log.Err(err).Str("sessionID", sessionID).Msg("failed to take a screenshot")
+		}
+	}, r.wStarsExecutablePath(), "-g", hostWFilePath)
 	// Clean up any lingering wine processes after the command completes
 	r.prefix.KillWineserver()
+	if errors.Is(err, wine.ErrTimeout) {
+		err = &TurnTimeoutError{EngineMessage: wine.LastMessageBox(stdErr), Screenshot: screenshot}
+	}
 	if err != nil {
 		r.log.Err(err).
 			Str("sessionID", sessionID).

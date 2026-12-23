@@ -44,6 +44,13 @@ func GetTestStarsRunner(t *testing.T, log *zerolog.Logger) *Runner {
 // will be preserved after the test completes (useful for debugging).
 func GetTestStarsRunnerWithAutoDelete(t *testing.T, log *zerolog.Logger, autoDelete bool) *Runner {
 	t.Helper()
+	return GetTestStarsRunnerWithTimeout(t, log, autoDelete, 60)
+}
+
+// GetTestStarsRunnerWithTimeout is like GetTestStarsRunnerWithAutoDelete with another
+// timeout, in seconds. This is for the tests where stars! does not finish.
+func GetTestStarsRunnerWithTimeout(t *testing.T, log *zerolog.Logger, autoDelete bool, timeout int) *Runner {
+	t.Helper()
 	// each runner gets its own UID
 	uid, err := uuid.V4()
 	require.NoError(t, err)
@@ -60,7 +67,7 @@ func GetTestStarsRunnerWithAutoDelete(t *testing.T, log *zerolog.Logger, autoDel
 		ExecutableDir:   testExecutableDir,
 		SaveDir:         testSaveDir,
 		WinePrefix:      testWinePrefix,
-		CommandsTimeout: 60,
+		CommandsTimeout: timeout,
 		DisplayNumber:   displayNumber,
 	}
 	runner, err := NewRunner(log, &opts)
