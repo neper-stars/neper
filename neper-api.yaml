@@ -1107,6 +1107,65 @@ paths:
         default:
           $ref: "#/responses/default"
 
+  /v1/sessions/{session_id}/turn/latest/state:
+    get:
+      operationId: turnLatestStateGet
+      summary: "get what you know of the game at the latest turn, as JSON"
+      description: |
+        Same as /turn/{year}/state for the most recent turn (highest year) of this session.
+      parameters:
+        - name: "session_id"
+          in: "path"
+          type: "string"
+          required: true
+      responses:
+        200:
+          description: "the turn"
+          schema:
+            type: object
+        401:
+          $ref: "#/responses/unauthorized"
+        403:
+          $ref: "#/responses/forbidden"
+        404:
+          $ref: "#/responses/notfound"
+        default:
+          $ref: "#/responses/default"
+
+  /v1/sessions/{session_id}/turn/{year}/state:
+    get:
+      operationId: turnStateGet
+      summary: "get what you know of the game at a turn, as JSON"
+      description: |
+        Returns the turn that a client shows: planets, fleets, messages... It is made from your turn
+        files of this year and of the years before, so that it includes what you saw earlier. You do
+        not need any file of the original game.
+
+        The format is the Turn type of the package engine/game of stars-modernclient. Its "schema" field
+        is the version of the format: check it before you read the rest.
+      parameters:
+        - name: "session_id"
+          in: "path"
+          type: "string"
+          required: true
+        - name: "year"
+          in: "path"
+          type: "integer"
+          required: true
+      responses:
+        200:
+          description: "the turn"
+          schema:
+            type: object
+        401:
+          $ref: "#/responses/unauthorized"
+        403:
+          $ref: "#/responses/forbidden"
+        404:
+          $ref: "#/responses/notfound"
+        default:
+          $ref: "#/responses/default"
+
   /v1/sessions/{session_id}/turn/latest/failure:
     get:
       operationId: turnLatestFailureGet

@@ -28,7 +28,8 @@ require (
 	github.com/nats-io/nats-server/v2 v2.15.4
 	github.com/nats-io/nats.go v1.55.0
 	github.com/nats-io/nkeys v0.5.1
-	github.com/neper-stars/houston v0.11.0
+	github.com/neper-stars/houston v0.13.0
+	github.com/neper-stars/stars-modernclient v0.0.0-00010101000000-000000000000
 	github.com/orus-io/go-flags v1.4.1-orus.2
 	github.com/patrickmn/go-cache v2.1.0+incompatible
 	github.com/posener/wstest v1.2.0
@@ -102,3 +103,7 @@ require (
 )
 
 tool orus.io/orus-io/go-orusapi/tools/generate_db_helpers
+
+replace github.com/neper-stars/stars-modernclient => ../stars-modernclient
+
+replace github.com/neper-stars/houston => ../houston

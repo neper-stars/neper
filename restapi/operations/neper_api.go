@@ -188,6 +188,12 @@ func NewNeperAPI(spec *loads.Document) *NeperAPI {
 		TurnLatestFailureGetHandler: TurnLatestFailureGetHandlerFunc(func(params TurnLatestFailureGetParams, principal *models.Principal) middleware.Responder {
 			return middleware.NotImplemented("operation TurnLatestFailureGet has not yet been implemented")
 		}),
+		TurnLatestStateGetHandler: TurnLatestStateGetHandlerFunc(func(params TurnLatestStateGetParams, principal *models.Principal) middleware.Responder {
+			return middleware.NotImplemented("operation TurnLatestStateGet has not yet been implemented")
+		}),
+		TurnStateGetHandler: TurnStateGetHandlerFunc(func(params TurnStateGetParams, principal *models.Principal) middleware.Responder {
+			return middleware.NotImplemented("operation TurnStateGet has not yet been implemented")
+		}),
 		TurnSubmitHandler: TurnSubmitHandlerFunc(func(params TurnSubmitParams, principal *models.Principal) middleware.Responder {
 			return middleware.NotImplemented("operation TurnSubmit has not yet been implemented")
 		}),
@@ -367,6 +373,10 @@ type NeperAPI struct {
 	TurnLatestHandler TurnLatestHandler
 	// TurnLatestFailureGetHandler sets the operation handler for the turn latest failure get operation
 	TurnLatestFailureGetHandler TurnLatestFailureGetHandler
+	// TurnLatestStateGetHandler sets the operation handler for the turn latest state get operation
+	TurnLatestStateGetHandler TurnLatestStateGetHandler
+	// TurnStateGetHandler sets the operation handler for the turn state get operation
+	TurnStateGetHandler TurnStateGetHandler
 	// TurnSubmitHandler sets the operation handler for the turn submit operation
 	TurnSubmitHandler TurnSubmitHandler
 	// TurnUnblockHandler sets the operation handler for the turn unblock operation
@@ -612,6 +622,12 @@ func (o *NeperAPI) Validate() error {
 	}
 	if o.TurnLatestFailureGetHandler == nil {
 		unregistered = append(unregistered, "TurnLatestFailureGetHandler")
+	}
+	if o.TurnLatestStateGetHandler == nil {
+		unregistered = append(unregistered, "TurnLatestStateGetHandler")
+	}
+	if o.TurnStateGetHandler == nil {
+		unregistered = append(unregistered, "TurnStateGetHandler")
 	}
 	if o.TurnSubmitHandler == nil {
 		unregistered = append(unregistered, "TurnSubmitHandler")
@@ -929,6 +945,14 @@ func (o *NeperAPI) initHandlerCache() {
 		o.handlers["GET"] = make(map[string]http.Handler)
 	}
 	o.handlers["GET"]["/v1/sessions/{session_id}/turn/latest/failure"] = NewTurnLatestFailureGet(o.context, o.TurnLatestFailureGetHandler)
+	if o.handlers["GET"] == nil {
+		o.handlers["GET"] = make(map[string]http.Handler)
+	}
+	o.handlers["GET"]["/v1/sessions/{session_id}/turn/latest/state"] = NewTurnLatestStateGet(o.context, o.TurnLatestStateGetHandler)
+	if o.handlers["GET"] == nil {
+		o.handlers["GET"] = make(map[string]http.Handler)
+	}
+	o.handlers["GET"]["/v1/sessions/{session_id}/turn/{year}/state"] = NewTurnStateGet(o.context, o.TurnStateGetHandler)
 	if o.handlers["PUT"] == nil {
 		o.handlers["PUT"] = make(map[string]http.Handler)
 	}

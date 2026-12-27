@@ -209,6 +209,14 @@ func (o *NeperAPI) LoggingInstrumentHandlers() {
 		"", "turnLatestFailureGet",
 	)(o.handlers["GET"]["/v1/sessions/{session_id}/turn/latest/failure"])
 
+	o.handlers["GET"]["/v1/sessions/{session_id}/turn/latest/state"] = LogOperation(
+		"", "turnLatestStateGet",
+	)(o.handlers["GET"]["/v1/sessions/{session_id}/turn/latest/state"])
+
+	o.handlers["GET"]["/v1/sessions/{session_id}/turn/{year}/state"] = LogOperation(
+		"", "turnStateGet",
+	)(o.handlers["GET"]["/v1/sessions/{session_id}/turn/{year}/state"])
+
 	o.handlers["PUT"]["/v1/sessions/{session_id}/turn/{year}"] = LogOperation(
 		"", "turnSubmit",
 	)(o.handlers["PUT"]["/v1/sessions/{session_id}/turn/{year}"])

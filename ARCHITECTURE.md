@@ -80,6 +80,14 @@ everyone can download everything, and nobody is informed. The game cannot contin
 
 New endpoints that give the files of other players must call `commitFileAccess` too.
 
+## Turns as JSON
+
+`GET /v1/sessions/{session_id}/turn/{year}/state` gives what a player knows of the game, for the new
+client: no file of the original game is needed. `engine/legacy` of stars-modernclient makes it
+(`restapi/handlers/turn_state_get.go`) from the `.m` files of this player for that year **and the years
+before**. The original client remembers old reports in a `.h` file, that Neper never receives.
+It only uses the player's own files, so there is no `commitFileAccess`.
+
 ## Orders that block a turn
 
 stars! shows an error window and waits for a click when it refuses some orders. Nobody gets

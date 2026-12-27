@@ -1464,6 +1464,41 @@ func init() {
         }
       }
     },
+    "/v1/sessions/{session_id}/turn/latest/state": {
+      "get": {
+        "description": "Same as /turn/{year}/state for the most recent turn (highest year) of this session.\n",
+        "summary": "get what you know of the game at the latest turn, as JSON",
+        "operationId": "turnLatestStateGet",
+        "parameters": [
+          {
+            "type": "string",
+            "name": "session_id",
+            "in": "path",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "the turn",
+            "schema": {
+              "type": "object"
+            }
+          },
+          "401": {
+            "$ref": "#/responses/unauthorized"
+          },
+          "403": {
+            "$ref": "#/responses/forbidden"
+          },
+          "404": {
+            "$ref": "#/responses/notfound"
+          },
+          "default": {
+            "$ref": "#/responses/default"
+          }
+        }
+      }
+    },
     "/v1/sessions/{session_id}/turn/{year}": {
       "get": {
         "description": "get your turn files\nYou will get a player_turn structure containing the Universe file (.xy) data in a base64 encoded field\nand the Turn file (.mN) data in a base64 encoded field\n",
@@ -1574,6 +1609,47 @@ func init() {
             "description": "the last failure for this year",
             "schema": {
               "$ref": "neper-types.yaml#/definitions/turn_failure"
+            }
+          },
+          "401": {
+            "$ref": "#/responses/unauthorized"
+          },
+          "403": {
+            "$ref": "#/responses/forbidden"
+          },
+          "404": {
+            "$ref": "#/responses/notfound"
+          },
+          "default": {
+            "$ref": "#/responses/default"
+          }
+        }
+      }
+    },
+    "/v1/sessions/{session_id}/turn/{year}/state": {
+      "get": {
+        "description": "Returns the turn that a client shows: planets, fleets, messages... It is made from your turn\nfiles of this year and of the years before, so that it includes what you saw earlier. You do\nnot need any file of the original game.\n\nThe format is the Turn type of the package engine/game of stars-modernclient. Its \"schema\" field\nis the version of the format: check it before you read the rest.\n",
+        "summary": "get what you know of the game at a turn, as JSON",
+        "operationId": "turnStateGet",
+        "parameters": [
+          {
+            "type": "string",
+            "name": "session_id",
+            "in": "path",
+            "required": true
+          },
+          {
+            "type": "integer",
+            "name": "year",
+            "in": "path",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "the turn",
+            "schema": {
+              "type": "object"
             }
           },
           "401": {
@@ -3991,6 +4067,53 @@ func init() {
         }
       }
     },
+    "/v1/sessions/{session_id}/turn/latest/state": {
+      "get": {
+        "description": "Same as /turn/{year}/state for the most recent turn (highest year) of this session.\n",
+        "summary": "get what you know of the game at the latest turn, as JSON",
+        "operationId": "turnLatestStateGet",
+        "parameters": [
+          {
+            "type": "string",
+            "name": "session_id",
+            "in": "path",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "the turn",
+            "schema": {
+              "type": "object"
+            }
+          },
+          "401": {
+            "description": "Invalid credentials",
+            "schema": {
+              "$ref": "#/definitions/error"
+            }
+          },
+          "403": {
+            "description": "Access forbidden",
+            "schema": {
+              "$ref": "#/definitions/error"
+            }
+          },
+          "404": {
+            "description": "Resource not found",
+            "schema": {
+              "$ref": "#/definitions/error"
+            }
+          },
+          "default": {
+            "description": "Generic error response",
+            "schema": {
+              "$ref": "#/definitions/error"
+            }
+          }
+        }
+      }
+    },
     "/v1/sessions/{session_id}/turn/{year}": {
       "get": {
         "description": "get your turn files\nYou will get a player_turn structure containing the Universe file (.xy) data in a base64 encoded field\nand the Turn file (.mN) data in a base64 encoded field\n",
@@ -4128,6 +4251,59 @@ func init() {
             "description": "the last failure for this year",
             "schema": {
               "$ref": "#/definitions/turnFailure"
+            }
+          },
+          "401": {
+            "description": "Invalid credentials",
+            "schema": {
+              "$ref": "#/definitions/error"
+            }
+          },
+          "403": {
+            "description": "Access forbidden",
+            "schema": {
+              "$ref": "#/definitions/error"
+            }
+          },
+          "404": {
+            "description": "Resource not found",
+            "schema": {
+              "$ref": "#/definitions/error"
+            }
+          },
+          "default": {
+            "description": "Generic error response",
+            "schema": {
+              "$ref": "#/definitions/error"
+            }
+          }
+        }
+      }
+    },
+    "/v1/sessions/{session_id}/turn/{year}/state": {
+      "get": {
+        "description": "Returns the turn that a client shows: planets, fleets, messages... It is made from your turn\nfiles of this year and of the years before, so that it includes what you saw earlier. You do\nnot need any file of the original game.\n\nThe format is the Turn type of the package engine/game of stars-modernclient. Its \"schema\" field\nis the version of the format: check it before you read the rest.\n",
+        "summary": "get what you know of the game at a turn, as JSON",
+        "operationId": "turnStateGet",
+        "parameters": [
+          {
+            "type": "string",
+            "name": "session_id",
+            "in": "path",
+            "required": true
+          },
+          {
+            "type": "integer",
+            "name": "year",
+            "in": "path",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "the turn",
+            "schema": {
+              "type": "object"
             }
           },
           "401": {
