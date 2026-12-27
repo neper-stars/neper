@@ -118,7 +118,7 @@ func setupServeConfig(config *restapi.Config) error {
 		}
 
 		// Initialize wine prefix AFTER serial keys (sequential to avoid overloading)
-		log.Info().Msg("initializing wine prefix...")
+		log.Info().Msg("initializing stars runner...")
 		if config.StarsRunner != nil {
 			if err := config.StarsRunner.Init(); err != nil {
 				log.Err(err).Msg("failed to initialize stars runner")

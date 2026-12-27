@@ -172,10 +172,11 @@ func (g *TurnGenerator) needsGeneration(runCtx context.Context, msg *nats.Msg) e
 
 	err = g.genTurn(ctx, needsGenerationMsg.SessionID, needsGenerationMsg.Year)
 	if err != nil {
-		g.log.Err(err).Msg("failed to generate turn with stars.exe")
+		g.log.Err(err).Msg("failed to generate turn")
 		var timeout *TurnTimeoutError
-		if errors.As(err, &timeout) {
-			if err := g.reportFailure(runCtx, needsGenerationMsg.SessionID, needsGenerationMsg.Year, timeout); err != nil {
+		var refused *TurnRefusedError
+		if errors.As(err, &timeout) || errors.As(err, &refused) {
+			if err := g.reportFailure(runCtx, needsGenerationMsg.SessionID, needsGenerationMsg.Year, err); err != nil {
 				g.log.Err(err).Str("sessionID", needsGenerationMsg.SessionID).Msg("failed to report the turn failure")
 			}
 		}
@@ -413,6 +414,9 @@ func saveOrderFile(log *zerolog.Logger, sessionDir string, content []byte, playe
 }
 
 func (r *Runner) newTurn(ctx context.Context, sessionID string) error {
+	if r.Native() {
+		return r.nativeTurn(ctx, sessionID)
+	}
 	hostWFilePath := r.wPathJoin(r.wSessionSaveDir(sessionID), hostBaseFilename)
 	// Load the host file, generate 1 turn and quit.
 	// wine stars.exe -g game.hst

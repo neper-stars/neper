@@ -30,6 +30,7 @@ func NewMockRunner(opts MockRunnerOptions) *Runner {
 type ShutdownFunc func()
 
 // GetTestStarsRunner is the easiest way to get a runner for testing.
+// It uses stars-host instead of wine when its path is in STARS_HOST.
 // This returns a test runner
 // Note: Xvfb shutdown and cleanup of directories is registered
 // via t.Cleanup() to ensure cleanup happens even if the test fails or panics.
@@ -64,6 +65,7 @@ func GetTestStarsRunnerWithTimeout(t *testing.T, log *zerolog.Logger, autoDelete
 	// concurrent test runs. Use range 100-9999 to avoid conflicts with system displays.
 	displayNumber := 100 + int(binary.BigEndian.Uint16(uid[:2]))%9900
 	opts := RunnerOptions{
+		StarsHost:       os.Getenv("STARS_HOST"),
 		ExecutableDir:   testExecutableDir,
 		SaveDir:         testSaveDir,
 		WinePrefix:      testWinePrefix,

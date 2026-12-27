@@ -123,6 +123,10 @@ func TestTurnFailure(t *testing.T) {
 			continue
 		}
 		assert.Contains(t, attempt.EngineMessage, `game.x1 appears to be corrupt`)
+		if tester.Config.StarsRunner.Native() {
+			assert.Empty(t, attempt.Screenshot, "stars-host has no window")
+			continue
+		}
 		content, err := base64.StdEncoding.DecodeString(attempt.Screenshot)
 		require.NoError(t, err)
 		picture, err := png.Decode(bytes.NewReader(content))

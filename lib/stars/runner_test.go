@@ -48,6 +48,9 @@ func TestRunner(t *testing.T) {
 func TestRunnerIgnoresTheWindowManager(t *testing.T) {
 	log := testutils.GetLogger(t)
 	runner := GetTestStarsRunner(t, &log)
+	if runner.Native() {
+		t.Skip("stars-host does not need wine")
+	}
 
 	registry, err := os.ReadFile(filepath.Join(runner.Prefix().Path(), "user.reg"))
 	require.NoError(t, err)

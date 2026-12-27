@@ -50,6 +50,16 @@ type GameInput struct {
 	UniverseFilename string
 }
 
+// withoutDirectory returns the same game with relative names, for stars-host: it runs in the
+// directory of the session and does not know the drives of windows.
+func (g *GameInput) withoutDirectory() *GameInput {
+	relative := *g
+	relative.BaseDir, relative.Races = "", nil
+	relative.computeUniverseFilename()
+	relative.computeRaces()
+	return &relative
+}
+
 func (g *GameInput) computeUniverseFilename() {
 	g.UniverseFilename = g.gameFile(universeBaseFilename)
 }
@@ -73,6 +83,9 @@ func (g *GameInput) gameDir() string {
 }
 
 func (g *GameInput) gameFile(fn string) string {
+	if g.BaseDir == "" {
+		return fn
+	}
 	return g.gameDir() + windowsSep + fn
 }
 

@@ -46,10 +46,14 @@ func newTurnAttempt(orders string, err error) types.TurnAttempt {
 	}
 	attempt.Result = types.TurnAttemptBlocking
 	var timeout *TurnTimeoutError
-	if errors.As(err, &timeout) {
+	var refused *TurnRefusedError
+	switch {
+	case errors.As(err, &timeout):
 		attempt.EngineMessage = timeout.EngineMessage
 		attempt.Screenshot = B64Encode(timeout.Screenshot)
-	} else {
+	case errors.As(err, &refused) && refused.EngineMessage != "":
+		attempt.EngineMessage = refused.EngineMessage
+	default:
 		attempt.Error = err.Error()
 	}
 	return attempt
@@ -138,13 +142,13 @@ func (r *Runner) tryTurn(ctx context.Context, gameFiles *GameFiles, orderFiles [
 
 // reportFailure looks for the reason of a turn failure, stores it for the managers
 // of the session and notifies them.
-func (g *TurnGenerator) reportFailure(ctx context.Context, sessionID string, year int, timeout *TurnTimeoutError) error {
+func (g *TurnGenerator) reportFailure(ctx context.Context, sessionID string, year int, failure error) error {
 	g.log.Info().Str("sessionID", sessionID).Int("year", year).Msg("looking for the orders blocking the turn")
 	gameFiles, nicknames, err := g.turnToDiagnose(ctx, sessionID, year)
 	if err != nil {
 		return err
 	}
-	attempts := []types.TurnAttempt{newTurnAttempt(types.TurnAttemptAllOrders, timeout)}
+	attempts := []types.TurnAttempt{newTurnAttempt(types.TurnAttemptAllOrders, failure)}
 	more, err := g.runner.diagnoseTurn(ctx, gameFiles)
 	if err != nil {
 		return err

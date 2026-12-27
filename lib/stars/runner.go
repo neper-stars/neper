@@ -30,10 +30,11 @@ const (
 )
 
 type RunnerOptions struct {
+	StarsHost          string `long:"stars-host" env:"STARS_HOST" ini-name:"stars_host" description:"path of stars-host, that makes the games without wine nor stars.exe. Players can then give their orders with the client of this server"`
 	ExecutableDir      string `long:"stars-executable-dir" env:"STARS_EXECUTABLE_DIR" ini-name:"stars_executable_dir" description:"directory that will be used to put stars.exe" default:"~/.local/share/neper/stars"`
 	SaveDir            string `long:"stars-save-dir" env:"STARS_SAVE_DIR" ini-name:"stars_save_dir" description:"directory that will be used as a base to create all savegame dirs" default:"~/.local/share/neper/saves"`
 	WinePrefix         string `long:"wine-prefix" env:"WINE_PREFIX" ini-name:"wine_prefix" description:"wine prefix to use for running wine apps" default:"~/.wine"`
-	CommandsTimeout    int    `long:"wine-commands-timeout" env:"WINE_COMMANDS_TIMEOUT" ini-name:"wine_commands_timeout" description:"time in seconds after which the wine process is considered unresponsive and killed" default:"30"`
+	CommandsTimeout    int    `long:"wine-commands-timeout" env:"WINE_COMMANDS_TIMEOUT" ini-name:"wine_commands_timeout" description:"time in seconds after which the wine process, or stars-host, is considered unresponsive and killed" default:"30"`
 	DisplayNumber      int    `long:"display" env:"DISPLAY" ini-name:"display" description:"the display number to provide for wine commands" default:"99"`
 	PreserveSaveFiles  bool   `long:"preserve-save-files" env:"PRESERVE_SAVE_FILES" ini-name:"preserve_save_files" description:"preserve session save files on disk for debugging (do not cleanup after game creation/turn generation)"`
 	StripRacePasswords bool   `long:"strip-race-passwords" env:"STRIP_RACE_PASSWORDS" ini-name:"strip_race_passwords" description:"strip passwords from race files when uploaded and before game creation"`
@@ -47,6 +48,8 @@ func NewRunnerOptions() *RunnerOptions {
 }
 
 type Runner struct {
+	starsHost          string // see Native, empty to use stars.exe with wine
+	nativeTimeout      time.Duration
 	log                *zerolog.Logger
 	ExecutableDir      string // will be mapped to x: for executables
 	SaveDir            string // will be mapped to s: for saves
@@ -89,8 +92,18 @@ func NewRunner(log *zerolog.Logger, opts *RunnerOptions) (*Runner, error) {
 		return nil, err
 	}
 
+	starsHost := ""
+	if opts.StarsHost != "" {
+		// it runs in the directory of each session
+		if starsHost, err = expand(opts.StarsHost); err != nil {
+			return nil, err
+		}
+	}
+
 	return &Runner{
 		log:                log,
+		starsHost:          starsHost,
+		nativeTimeout:      time.Duration(opts.CommandsTimeout) * time.Second,
 		ExecutableDir:      absExecutableDir,
 		SaveDir:            absSaveDir,
 		DisplayNumber:      opts.DisplayNumber,
@@ -106,6 +119,13 @@ func (r *Runner) displayName() string {
 }
 
 func (r *Runner) Init() error {
+	if r.Native() {
+		if err := r.initNative(); err != nil {
+			return err
+		}
+		r.initialized = true
+		return nil
+	}
 	if err := r.preChecks(); err != nil {
 		return err
 	}

@@ -135,6 +135,9 @@ type RaceFile struct {
 type RaceFiles []RaceFile
 
 func (r *Runner) NewGame(ctx context.Context, log *zerolog.Logger, sessionID string, gameInput *GameInput, players []models.SessionPlayerRace, races []models.Race) (*GameFiles, error) {
+	if r.Native() {
+		gameInput = gameInput.withoutDirectory()
+	}
 	content, err := gameInput.Content()
 	if err != nil {
 		log.Err(err).Msg("failed to generate game input to create new stars game")
@@ -263,6 +266,9 @@ func (r *Runner) newGame(ctx context.Context, sessionID string, content io.Reade
 		return err
 	}
 
+	if r.Native() {
+		return r.nativeGame(ctx, sessionID)
+	}
 	gameDefWindowsPath := r.wPathJoin(r.wSessionSaveDir(sessionID), gameDefName)
 	// use content to create a new game
 	stdOut, stdErr, err := r.prefix.RunWine(r.wStarsExecutablePath(), "-a", gameDefWindowsPath)
