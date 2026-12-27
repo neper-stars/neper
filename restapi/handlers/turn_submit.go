@@ -45,10 +45,32 @@ type TurnDetails struct {
 func (h *TurnSubmitHandler) handle(
 	ctx context.Context, params operations.TurnSubmitParams, principal *models.Principal,
 ) (*TurnDetails, error) {
+	return h.submit(ctx, params.SessionID, params.Year, principal, func(*playerTurn) ([]byte, error) {
+		data, err := stars.B64Decode(params.Turnfile.B64Data)
+		if err != nil {
+			h.log.Err(err).Msg("failed to parse submitted order file")
+			return nil, errs.NewErrInvalidSomething("invalid turn file: " + err.Error())
+		}
+		return data, nil
+	})
+}
+
+// playerTurn is what the server has for the player who submits orders
+type playerTurn struct {
+	Year     int64
+	Universe []byte
+	Turn     []byte
+}
+
+// submit stores the orders of the user for the current turn, and asks for the next one when they were
+// the last to play. The orders are the file returned by orderFile.
+func (h *TurnSubmitHandler) submit(
+	ctx context.Context, sessionID string, year int64, principal *models.Principal, orderFile func(*playerTurn) ([]byte, error),
+) (*TurnDetails, error) {
 	log := *zerolog.Ctx(ctx)
 	log = log.With().
 		Str("handler", "TurnSubmitHandler").
-		Str("sessionID", params.SessionID).
+		Str("sessionID", sessionID).
 		Str("userNickName", principal.NickName).
 		Logger()
 
@@ -60,32 +82,56 @@ func (h *TurnSubmitHandler) handle(
 	sqlH := database.NewSQLHelper(ctx, tx, log)
 
 	// ** Authorization **
-	authorized, err := h.Authorize(sqlH, params, principal)
+	authorized, err := h.Authorize(sqlH, sessionID, principal)
 	if err != nil {
 		return nil, err
 	}
 	if !authorized {
 		return nil, errs.ErrForbidden
 	}
-	if err := checkNotArchived(sqlH, params.SessionID); err != nil {
+	if err := checkNotArchived(sqlH, sessionID); err != nil {
 		return nil, err
 	}
 
 	var userSessionSetup models.SessionPlayerRaceDB
-	query := sessionPlayerRaceQuery(principal.Subject, params.SessionID)
+	query := sessionPlayerRaceQuery(principal.Subject, sessionID)
 	if err := sqlH.Get(&userSessionSetup, query); err != nil {
+		if errors.Is(err, sql.ErrNoRows) { // a manager who does not play
+			return nil, errs.ErrForbidden
+		}
 		h.log.Err(err).Msg("failed to fetch user profile session relation")
 		return nil, err
 	}
 
-	// perform some verifications on the submitted file
-	data, err := stars.B64Decode(params.Turnfile.B64Data)
-	if err != nil {
-		h.log.Err(err).Msg("failed to parse submitted order file")
-		return nil, errs.NewErrInvalidSomething("invalid turn file: " + err.Error())
-	}
 	playerOrder := userSessionSetup.PlayerOrder
 
+	query = lockLastSessionFilesQuery(sessionID)
+	var sessionFilesDB models.SessionFilesDB
+	if err := sqlH.Get(&sessionFilesDB, query); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil, errs.NewErrSessionNotStarted("the session has no turn yet: " + sessionID)
+		}
+		return nil, err
+	}
+
+	numPlayers := len(sessionFilesDB.Turns)
+	if playerOrder >= int64(numPlayers) {
+		return nil, errs.NewErrInvalidSomething(fmt.Sprintf("there is no turn for player %d", playerOrder))
+	}
+	turnFile, err := stars.B64Decode(sessionFilesDB.Turns[playerOrder].B64Data)
+	if err != nil {
+		return nil, err
+	}
+	universe, err := stars.B64Decode(sessionFilesDB.Universe)
+	if err != nil {
+		return nil, err
+	}
+	data, err := orderFile(&playerTurn{Year: sessionFilesDB.Year, Universe: universe, Turn: turnFile})
+	if err != nil {
+		return nil, err
+	}
+
+	// perform some verifications on the submitted file
 	fd := hs.FileData(data)
 	header, err := fd.FileHeader()
 	if err != nil {
@@ -104,23 +150,8 @@ func (h *TurnSubmitHandler) handle(
 		return nil, errs.NewErrInvalidSomething("you should save and submit your turn in stars! before sending it")
 	}
 
-	query = lockLastSessionFilesQuery(params.SessionID)
-	var sessionFilesDB models.SessionFilesDB
-	if err := sqlH.Get(&sessionFilesDB, query); err != nil {
-		return nil, err
-	}
-
 	if sessionFilesDB.Year != int64(header.Year()) {
 		return nil, errs.NewErrInvalidSomething(fmt.Sprintf("turn year is not matching our awaiting year, got %d, wanted %d", header.Year(), sessionFilesDB.Year))
-	}
-
-	numPlayers := len(sessionFilesDB.Turns)
-	if playerOrder >= int64(numPlayers) {
-		return nil, errs.NewErrInvalidSomething(fmt.Sprintf("there is no turn for player %d", playerOrder))
-	}
-	turnFile, err := stars.B64Decode(sessionFilesDB.Turns[playerOrder].B64Data)
-	if err != nil {
-		return nil, err
 	}
 	if err := stars.SanityCheckOrders(stars.SubmittedOrders{OrderFile: data, TurnFile: turnFile}); err != nil {
 		if errors.Is(err, errs.ErrInvalid) {
@@ -131,11 +162,12 @@ func (h *TurnSubmitHandler) handle(
 		log.Err(err).Msg("could not check the submitted orders, accepting them")
 	}
 
+	order := types.Order{B64Data: stars.B64Encode(data)}
 	if len(sessionFilesDB.Orders) == 0 {
 		// initialize the orders
 		for i := 0; i < numPlayers; i++ {
 			if int64(i) == playerOrder {
-				sessionFilesDB.Orders = append(sessionFilesDB.Orders, types.Order{B64Data: params.Turnfile.B64Data})
+				sessionFilesDB.Orders = append(sessionFilesDB.Orders, order)
 			} else {
 				sessionFilesDB.Orders = append(sessionFilesDB.Orders, types.Order{B64Data: ""})
 			}
@@ -143,7 +175,7 @@ func (h *TurnSubmitHandler) handle(
 	} else {
 		// update the player order or die
 		if sessionFilesDB.Orders[playerOrder].B64Data == "" {
-			sessionFilesDB.Orders[playerOrder] = types.Order{B64Data: params.Turnfile.B64Data}
+			sessionFilesDB.Orders[playerOrder] = order
 		} else {
 			return nil, errs.NewErrInvalidSomething("cannot submit twice your orders")
 		}
@@ -156,7 +188,7 @@ func (h *TurnSubmitHandler) handle(
 
 	// verify if all players are ready
 	var sessionPlayerRaces []models.SessionPlayerRaceDB
-	query = sessionPlayerRaceForSessionQuery(params.SessionID)
+	query = sessionPlayerRaceForSessionQuery(sessionID)
 	if err := sqlH.Select(&sessionPlayerRaces, query); err != nil {
 		h.log.Err(err).Msg("failed to fetch session player races for session")
 		return nil, err
@@ -165,30 +197,30 @@ func (h *TurnSubmitHandler) handle(
 	allPlayersReady := allOrdersSubmitted(sessionFilesDB, sessionPlayerRaces)
 
 	if err := tx.Commit(); err != nil {
-		h.log.Err(err).Str("sessionID", params.SessionID).Msg("failed save turn into DB")
+		h.log.Err(err).Str("sessionID", sessionID).Msg("failed save turn into DB")
 		return nil, err
 	}
 
 	// Publish order status update notification after successful commit
 	if h.notifyService != nil {
-		_ = h.notifyService.PublishOrderStatusUpdate(params.SessionID, sessionFilesDB.Year)
+		_ = h.notifyService.PublishOrderStatusUpdate(sessionID, sessionFilesDB.Year)
 	}
 
 	if allPlayersReady {
 		// here we want to submit our database transaction to allow the turn generator to find our updated session
 
 		// then try to warn turn generator it has job to do
-		if err := h.submitter.Sub(params.SessionID, params.Year); err != nil {
+		if err := h.submitter.Sub(sessionID, year); err != nil {
 			// here we failed to publish our message.
 			// This should not be a big issue because in the long run the
 			// turn generator should auto find sessions that need generation
 			// let's just log this error
-			h.log.Err(err).Str("sessionID", params.SessionID).Msg("failed to signal the turn generator, our session is ready")
+			h.log.Err(err).Str("sessionID", sessionID).Msg("failed to signal the turn generator, our session is ready")
 		}
 	}
 
 	return &TurnDetails{
-		SessionID:   params.SessionID,
+		SessionID:   sessionID,
 		Year:        header.Year(),
 		PlayerOrder: playerOrder,
 	}, nil
@@ -220,13 +252,13 @@ func (h *TurnSubmitHandler) Handle(
 }
 
 func (h *TurnSubmitHandler) Authorize(
-	sqlH database.SQLHelper, params operations.TurnSubmitParams, principal *models.Principal,
+	sqlH database.SQLHelper, sessionID string, principal *models.Principal,
 ) (bool, error) {
 	if principal.IsGlobalManager {
 		return true, nil
 	}
 	var authRes models.UserProfileSessionRelDB
-	query := userProfileSessionRelationQuery(principal.Subject, params.SessionID)
+	query := userProfileSessionRelationQuery(principal.Subject, sessionID)
 	if err := sqlH.Get(&authRes, query); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			h.log.Debug().Msg("auth: no matching userprofile session relation --> reject")

@@ -196,6 +196,10 @@ func RegisterPrometheus(reg prometheus.Registerer) {
 		turnLatestStateGetHandlerInFlight,
 	)
 	reg.MustRegister(
+		turnOrdersSubmitHandlerDuration,
+		turnOrdersSubmitHandlerInFlight,
+	)
+	reg.MustRegister(
 		turnStateGetHandlerDuration,
 		turnStateGetHandlerInFlight,
 	)

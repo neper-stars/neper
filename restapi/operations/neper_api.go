@@ -191,6 +191,9 @@ func NewNeperAPI(spec *loads.Document) *NeperAPI {
 		TurnLatestStateGetHandler: TurnLatestStateGetHandlerFunc(func(params TurnLatestStateGetParams, principal *models.Principal) middleware.Responder {
 			return middleware.NotImplemented("operation TurnLatestStateGet has not yet been implemented")
 		}),
+		TurnOrdersSubmitHandler: TurnOrdersSubmitHandlerFunc(func(params TurnOrdersSubmitParams, principal *models.Principal) middleware.Responder {
+			return middleware.NotImplemented("operation TurnOrdersSubmit has not yet been implemented")
+		}),
 		TurnStateGetHandler: TurnStateGetHandlerFunc(func(params TurnStateGetParams, principal *models.Principal) middleware.Responder {
 			return middleware.NotImplemented("operation TurnStateGet has not yet been implemented")
 		}),
@@ -375,6 +378,8 @@ type NeperAPI struct {
 	TurnLatestFailureGetHandler TurnLatestFailureGetHandler
 	// TurnLatestStateGetHandler sets the operation handler for the turn latest state get operation
 	TurnLatestStateGetHandler TurnLatestStateGetHandler
+	// TurnOrdersSubmitHandler sets the operation handler for the turn orders submit operation
+	TurnOrdersSubmitHandler TurnOrdersSubmitHandler
 	// TurnStateGetHandler sets the operation handler for the turn state get operation
 	TurnStateGetHandler TurnStateGetHandler
 	// TurnSubmitHandler sets the operation handler for the turn submit operation
@@ -625,6 +630,9 @@ func (o *NeperAPI) Validate() error {
 	}
 	if o.TurnLatestStateGetHandler == nil {
 		unregistered = append(unregistered, "TurnLatestStateGetHandler")
+	}
+	if o.TurnOrdersSubmitHandler == nil {
+		unregistered = append(unregistered, "TurnOrdersSubmitHandler")
 	}
 	if o.TurnStateGetHandler == nil {
 		unregistered = append(unregistered, "TurnStateGetHandler")
@@ -949,6 +957,10 @@ func (o *NeperAPI) initHandlerCache() {
 		o.handlers["GET"] = make(map[string]http.Handler)
 	}
 	o.handlers["GET"]["/v1/sessions/{session_id}/turn/latest/state"] = NewTurnLatestStateGet(o.context, o.TurnLatestStateGetHandler)
+	if o.handlers["PUT"] == nil {
+		o.handlers["PUT"] = make(map[string]http.Handler)
+	}
+	o.handlers["PUT"]["/v1/sessions/{session_id}/turn/{year}/orders"] = NewTurnOrdersSubmit(o.context, o.TurnOrdersSubmitHandler)
 	if o.handlers["GET"] == nil {
 		o.handlers["GET"] = make(map[string]http.Handler)
 	}

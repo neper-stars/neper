@@ -238,7 +238,9 @@ func ConfigureAPI(api *operations.NeperAPI, server *orusapi.Server, config Confi
 	// get player control status (managers only)
 	api.SessionPlayerControlHandler = handlers.NewSessionPlayerControlHandler(&config.Log, config.DB)
 
-	api.TurnSubmitHandler = handlers.NewTurnSubmitHandler(&config.Log, config.DB, turnSubmitter, config.NotifyService)
+	turnSubmitHandler := handlers.NewTurnSubmitHandler(&config.Log, config.DB, turnSubmitter, config.NotifyService)
+	api.TurnSubmitHandler = turnSubmitHandler
+	api.TurnOrdersSubmitHandler = handlers.NewTurnOrdersSubmitHandler(turnSubmitHandler, config.StarsRunner.Native())
 	// orders status (list of players who have submitted orders)
 	api.OrdersStatusHandler = handlers.NewOrdersStatusHandler(&config.Log, config.DB)
 

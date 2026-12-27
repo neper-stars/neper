@@ -1626,6 +1626,58 @@ func init() {
         }
       }
     },
+    "/v1/sessions/{session_id}/turn/{year}/orders": {
+      "put": {
+        "description": "Submit all your orders for the current turn. This is final, like the submission of an order file:\nsend them only once.\n\nThe body is the Submission type of the package engine/game of stars-modernclient: its \"schema\" is\nthe one of the turn (see /turn/{year}/state), and its \"orders\" are done in their order. An order\nthat the game would not accept refuses all of them, with its position in the message.\n\nA 412 error occurs when the session is archived, when the schema is not the one of this server, and\nwhen the server uses stars.exe to generate the turns: it needs order files.\n",
+        "summary": "submit your orders for the turn, as JSON",
+        "operationId": "turnOrdersSubmit",
+        "parameters": [
+          {
+            "type": "string",
+            "name": "session_id",
+            "in": "path",
+            "required": true
+          },
+          {
+            "type": "integer",
+            "name": "year",
+            "in": "path",
+            "required": true
+          },
+          {
+            "name": "submission",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "type": "object"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "the orders for this turn have been accepted"
+          },
+          "400": {
+            "$ref": "#/responses/invalid"
+          },
+          "401": {
+            "$ref": "#/responses/unauthorized"
+          },
+          "403": {
+            "$ref": "#/responses/forbidden"
+          },
+          "404": {
+            "$ref": "#/responses/notfound"
+          },
+          "412": {
+            "$ref": "#/responses/preconditionfailed"
+          },
+          "default": {
+            "$ref": "#/responses/default"
+          }
+        }
+      }
+    },
     "/v1/sessions/{session_id}/turn/{year}/state": {
       "get": {
         "description": "Returns the turn that a client shows: planets, fleets, messages... It is made from your turn\nfiles of this year and of the years before, so that it includes what you saw earlier. You do\nnot need any file of the original game.\n\nThe format is the Turn type of the package engine/game of stars-modernclient. Its \"schema\" field\nis the version of the format: check it before you read the rest.\n",
@@ -4267,6 +4319,76 @@ func init() {
           },
           "404": {
             "description": "Resource not found",
+            "schema": {
+              "$ref": "#/definitions/error"
+            }
+          },
+          "default": {
+            "description": "Generic error response",
+            "schema": {
+              "$ref": "#/definitions/error"
+            }
+          }
+        }
+      }
+    },
+    "/v1/sessions/{session_id}/turn/{year}/orders": {
+      "put": {
+        "description": "Submit all your orders for the current turn. This is final, like the submission of an order file:\nsend them only once.\n\nThe body is the Submission type of the package engine/game of stars-modernclient: its \"schema\" is\nthe one of the turn (see /turn/{year}/state), and its \"orders\" are done in their order. An order\nthat the game would not accept refuses all of them, with its position in the message.\n\nA 412 error occurs when the session is archived, when the schema is not the one of this server, and\nwhen the server uses stars.exe to generate the turns: it needs order files.\n",
+        "summary": "submit your orders for the turn, as JSON",
+        "operationId": "turnOrdersSubmit",
+        "parameters": [
+          {
+            "type": "string",
+            "name": "session_id",
+            "in": "path",
+            "required": true
+          },
+          {
+            "type": "integer",
+            "name": "year",
+            "in": "path",
+            "required": true
+          },
+          {
+            "name": "submission",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "type": "object"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "the orders for this turn have been accepted"
+          },
+          "400": {
+            "description": "invalid client request",
+            "schema": {
+              "$ref": "#/definitions/error"
+            }
+          },
+          "401": {
+            "description": "Invalid credentials",
+            "schema": {
+              "$ref": "#/definitions/error"
+            }
+          },
+          "403": {
+            "description": "Access forbidden",
+            "schema": {
+              "$ref": "#/definitions/error"
+            }
+          },
+          "404": {
+            "description": "Resource not found",
+            "schema": {
+              "$ref": "#/definitions/error"
+            }
+          },
+          "412": {
+            "description": "Precondition not met",
             "schema": {
               "$ref": "#/definitions/error"
             }

@@ -150,6 +150,9 @@ func (o *NeperAPI) PrometheusInstrumentHandlers() {
 	o.handlers["GET"]["/v1/sessions/{session_id}/turn/latest/state"] = TurnLatestStateGetInstrumentHandler(
 		o.handlers["GET"]["/v1/sessions/{session_id}/turn/latest/state"])
 
+	o.handlers["PUT"]["/v1/sessions/{session_id}/turn/{year}/orders"] = TurnOrdersSubmitInstrumentHandler(
+		o.handlers["PUT"]["/v1/sessions/{session_id}/turn/{year}/orders"])
+
 	o.handlers["GET"]["/v1/sessions/{session_id}/turn/{year}/state"] = TurnStateGetInstrumentHandler(
 		o.handlers["GET"]["/v1/sessions/{session_id}/turn/{year}/state"])
 
