@@ -5,12 +5,14 @@ package restapi
 import (
 	"fmt"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/go-openapi/errors"
 	"github.com/go-openapi/runtime"
 	"github.com/jmoiron/sqlx"
 	"github.com/justinas/alice"
+	"github.com/klauspost/compress/gzhttp"
 	"github.com/nats-io/nats.go"
 	"github.com/rs/zerolog"
 	"github.com/rs/zerolog/hlog"
@@ -27,6 +29,7 @@ import (
 	"github.com/neper-stars/neper/lib/stars"
 	"github.com/neper-stars/neper/restapi/handlers"
 	"github.com/neper-stars/neper/restapi/operations"
+	"github.com/neper-stars/neper/webclient"
 )
 
 // Callback is a simple function
@@ -256,11 +259,31 @@ func ConfigureAPI(api *operations.NeperAPI, server *orusapi.Server, config Confi
 	}
 	api.LoggingInstrumentHandlers()
 
+	client, err := webclient.Handler()
+	if err != nil {
+		return nil, err
+	}
+
 	return &ConfiguredAPI{
 		api:     api,
-		handler: setupGlobalMiddleware(config)(api.Serve(setupMiddlewares)),
+		handler: setupGlobalMiddleware(config)(withClient(client, api.Serve(setupMiddlewares))),
 		config:  config,
 	}, nil
+}
+
+// withClient serves the game client next to the API. Turns as JSON are large, so they are compressed.
+func withClient(client, api http.Handler) http.Handler {
+	states := gzhttp.GzipHandler(api)
+	return http.HandlerFunc(func(rw http.ResponseWriter, r *http.Request) {
+		switch {
+		case strings.HasPrefix(r.URL.Path, webclient.Path):
+			client.ServeHTTP(rw, r)
+		case strings.HasSuffix(r.URL.Path, "/state"):
+			states.ServeHTTP(rw, r)
+		default:
+			api.ServeHTTP(rw, r)
+		}
+	})
 }
 
 // The TLS configuration before HTTPS server starts.

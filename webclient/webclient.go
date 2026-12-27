@@ -1,0 +1,83 @@
+// Package webclient serves the game client (stars-modernclient) to browsers.
+package webclient
+
+import (
+	"crypto/sha256"
+	"embed"
+	"encoding/hex"
+	"errors"
+	"fmt"
+	"io/fs"
+	"net/http"
+
+	"github.com/klauspost/compress/gzhttp"
+)
+
+// Path is where the client is. Its pages are public: they have no data, and ask the API with a token.
+const Path = "/play/"
+
+//go:embed all:dist
+var embedded embed.FS
+
+// contentSecurityPolicy only allows the files of the client and the API of this server
+const contentSecurityPolicy = "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; img-src 'self' data: blob:; " +
+	"object-src 'none'; base-uri 'none'; form-action 'none'"
+
+// Handler serves the client that was copied in dist when Neper was built
+func Handler() (http.Handler, error) {
+	files, err := fs.Sub(embedded, "dist")
+	if err != nil {
+		return nil, err
+	}
+	return newHandler(files)
+}
+
+func newHandler(files fs.FS) (http.Handler, error) {
+	if _, err := fs.Stat(files, "index.html"); errors.Is(err, fs.ErrNotExist) {
+		return http.HandlerFunc(func(rw http.ResponseWriter, _ *http.Request) {
+			http.Error(rw, "this build of neper does not have the client", http.StatusNotFound)
+		}), nil
+	}
+	tags, err := entityTags(files)
+	if err != nil {
+		return nil, err
+	}
+	server := http.StripPrefix(Path, http.FileServerFS(files))
+	return gzhttp.GzipHandler(http.HandlerFunc(func(rw http.ResponseWriter, r *http.Request) {
+		name := r.URL.Path[len(Path):]
+		if name == "" {
+			name = "index.html"
+		}
+		tag, ok := tags[name]
+		if !ok { // no list of the directories either
+			http.NotFound(rw, r)
+			return
+		}
+		header := rw.Header()
+		header.Set("ETag", tag)
+		// Names do not change with their content: browsers ask each time if it changed
+		header.Set("Cache-Control", "no-cache")
+		header.Set("Content-Security-Policy", contentSecurityPolicy)
+		header.Set("X-Content-Type-Options", "nosniff")
+		header.Set("Referrer-Policy", "no-referrer")
+		server.ServeHTTP(rw, r)
+	})), nil
+}
+
+// entityTags tells the files apart by their content: embedded files have no date
+func entityTags(files fs.FS) (map[string]string, error) {
+	tags := map[string]string{}
+	err := fs.WalkDir(files, ".", func(name string, entry fs.DirEntry, err error) error {
+		if err != nil || entry.IsDir() {
+			return err
+		}
+		content, err := fs.ReadFile(files, name)
+		if err != nil {
+			return err
+		}
+		sum := sha256.Sum256(content)
+		tags[name] = fmt.Sprintf("%q", hex.EncodeToString(sum[:16]))
+		return nil
+	})
+	return tags, err
+}

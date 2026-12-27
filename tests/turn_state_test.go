@@ -19,6 +19,9 @@ func TestTurnState(t *testing.T) {
 	const turns = "/api/v1/sessions/merryvsgollumID/turn/"
 	status, _ := tester.MustGet(turns + "latest/state")
 	require.Equal(t, http.StatusUnauthorized, status)
+	// The client is public, and tests do not need it to be there
+	status, _ = tester.MustGet("/play/missing.js")
+	require.Equal(t, http.StatusNotFound, status)
 
 	var token string
 	require.Equal(t, http.StatusOK, tester.MustPostJSON("/api/v1/auth/authenticate", JSONObj{

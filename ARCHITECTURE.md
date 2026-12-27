@@ -88,6 +88,13 @@ client: no file of the original game is needed. `engine/legacy` of stars-modernc
 before**. The original client remembers old reports in a `.h` file, that Neper never receives.
 It only uses the player's own files, so there is no `commitFileAccess`.
 
+## Game client
+
+The package `webclient` serves stars-modernclient at `/play/?session=ID`, from the files that
+`mise run fetch-client` copies in `webclient/dist` before a build. Without them, `/play/` answers 404.
+These pages are public and hold no data. They get a token from the window that shows them (Astrum),
+for each call to the API.
+
 ## Orders that block a turn
 
 stars! shows an error window and waits for a click when it refuses some orders. Nobody gets

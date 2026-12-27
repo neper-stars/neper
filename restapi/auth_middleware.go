@@ -12,6 +12,7 @@ import (
 
 	"github.com/neper-stars/neper/auth"
 	"github.com/neper-stars/neper/models"
+	"github.com/neper-stars/neper/webclient"
 )
 
 type AuthMiddlewareConfig struct {
@@ -29,6 +30,8 @@ var (
 		regexp.MustCompile("^/sessions"),
 		regexp.MustCompile("^/sign-in"),
 		regexp.MustCompile("^/sign-out"),
+		// game client
+		regexp.MustCompile("^" + webclient.Path),
 		// statics
 		regexp.MustCompile("^/assets"),
 		regexp.MustCompile("^/favicon.ico"),

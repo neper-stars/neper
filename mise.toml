@@ -107,6 +107,15 @@ fi
 description = "Sync dependencies using vendir"
 run = "vendir sync"
 
+# Copy the game client
+[tasks.fetch-client]
+description = "Build the game client in ../stars-modernclient and copy what we serve at /play/"
+run = """
+mise -C ../stars-modernclient run build:neper
+find webclient/dist -mindepth 1 ! -name README.md -delete
+cp -r ../stars-modernclient/build/neper/. webclient/dist/
+"""
+
 # Generate all
 [tasks.generate-all]
 description = "Meta task to generate all things that need code generation"

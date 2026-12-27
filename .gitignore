@@ -16,6 +16,10 @@ tools/venv
 build
 dependencies
 
+# the client that neper serves
+webclient/dist/*
+!webclient/dist/README.md
+
 # TEST_VARS is the local way of tweaking TEST_VARS.sample
 TEST_VARS
 
