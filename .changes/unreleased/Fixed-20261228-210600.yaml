@@ -1,3 +1,0 @@
-kind: Fixed
-body: the embedded NATS server was reachable from the network, on the port 4222. Only neper itself uses it, so it does not listen any more
-time: 2026-12-28T21:06:00.000000000+01:00

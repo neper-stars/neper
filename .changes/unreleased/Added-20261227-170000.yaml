@@ -1,3 +1,0 @@
-kind: Added
-body: GET /v1/sessions/{session_id}/turn/{year}/state and /turn/latest/state give what the player knows of the game as JSON, including what they saw in earlier years, for the new client
-time: 2026-12-27T17:00:00.000000000+01:00

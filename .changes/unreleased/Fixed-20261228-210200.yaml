@@ -1,3 +1,0 @@
-kind: Fixed
-body: a token could be renewed for ever, with the same rights, after its API key was changed or its user was not a manager any more. It takes 5 minutes at most now, and 30 seconds for the notifications
-time: 2026-12-28T21:02:00.000000000+01:00

@@ -1,3 +1,0 @@
-kind: Fixed
-body: the size of the requests had no limit, and a large one could fill the memory. It is 4 MiB now
-time: 2026-12-28T21:05:00.000000000+01:00

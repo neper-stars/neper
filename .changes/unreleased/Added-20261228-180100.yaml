@@ -1,3 +1,0 @@
-kind: Added
-body: "the Docker image includes stars-host: set NEPER_SERVE_STARS_HOST to /usr/local/bin/stars-host to use it instead of stars.exe"
-time: 2026-12-28T18:01:00.000000000+01:00

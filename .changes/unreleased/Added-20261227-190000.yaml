@@ -1,3 +1,0 @@
-kind: Added
-body: "option --stars-host (STARS_HOST) to generate games and turns with stars-host instead of stars.exe, without Wine"
-time: 2026-12-27T19:00:00.000000000+01:00

@@ -1,3 +1,0 @@
-kind: Added
-body: "Browsers can receive the notifications of /v1/notifications, with their token as a WebSocket protocol"
-time: 2026-12-28T16:01:00.000000000+01:00
