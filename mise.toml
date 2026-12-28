@@ -48,17 +48,23 @@ description = "Build the app and all its dependencies"
 depends = ["generate-all"]
 run = "mise run build"
 
+# Fetch stars-host
+[tasks.fetch-stars-host]
+description = "Fetch stars-host, that makes the games and turns in the tests and in the Docker image"
+run = "tools/fetch-stars-host.sh tools/bin"
+
 # Run tests
 [tasks.test]
 description = "Run the tests"
-run = "go test ./..."
+depends = ["fetch-stars-host"]
+run = 'STARS_HOST="${STARS_HOST:-$PWD/tools/bin/stars-host}" go test ./...'
 
 # Run tests with coverage
 [tasks.cover]
 description = "Run the tests with coverage"
-depends = ["fetch-cover-cobertura"]
+depends = ["fetch-cover-cobertura", "fetch-stars-host"]
 run = """
-go test ./tests -cover -coverprofile tests-coverage.out -coverpkg $(go list ./restapi ./restapi/handlers/... ./models/... ./lib/... ./auth/... | xargs | sed 's/ /,/g')
+STARS_HOST="${STARS_HOST:-$PWD/tools/bin/stars-host}" go test ./tests -cover -coverprofile tests-coverage.out -coverpkg $(go list ./restapi ./restapi/handlers/... ./models/... ./lib/... ./auth/... | xargs | sed 's/ /,/g')
 gocover-cobertura < tests-coverage.out > tests-coverage.xml
 go tool cover -html=tests-coverage.out -o tests-coverage.html
 """
