@@ -3,6 +3,9 @@ FROM golang:1.27.5-bookworm AS builder
 WORKDIR /build
 COPY . .
 
+# the game client, that the program includes
+RUN tools/fetch-client.sh
+
 RUN CGO_ENABLED=0 GOARCH=amd64 go build -v -a -tags netgo -ldflags "-w -extldflags \"-static\"" -buildvcs=false -o /usr/local/bin/neper ./cmd/neper
 
 FROM debian:bookworm-slim

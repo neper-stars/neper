@@ -28,6 +28,7 @@ run = "./{{vars.output}} -c config.ini serve -vvv"
 # Build the final app
 [tasks.build]
 description = "Build the final app"
+depends = ["fetch-client"]
 run = """
 CGO_ENABLED=0 GOOS=$(uname | tr '[:upper:]' '[:lower:]') GOARCH=amd64 go build \
   -a -tags netgo \
@@ -107,9 +108,14 @@ fi
 description = "Sync dependencies using vendir"
 run = "vendir sync"
 
-# Copy the game client
+# Fetch the game client
 [tasks.fetch-client]
-description = "Build the game client in ../stars-modernclient and copy what we serve at /play/"
+description = "Fetch the release of the game client that we serve at /play/"
+run = "tools/fetch-client.sh"
+
+# Copy a local game client
+[tasks.fetch-client-local]
+description = "Build the game client in ../stars-modernclient and copy it, to try it with build-dev"
 run = """
 mise -C ../stars-modernclient run build:neper
 find webclient/dist -mindepth 1 ! -name README.md -delete

@@ -116,7 +116,8 @@ Tests use `stars-host` when `STARS_HOST` is set. The ones that need it are skipp
 ## Game client
 
 The package `webclient` serves stars-modernclient at `/play/?session=ID`, from the files that
-`mise run fetch-client` copies in `webclient/dist` before a build. Without them, `/play/` answers 404.
+`mise run fetch-client` puts in `webclient/dist` before a build. They come from the release of the client whose version
+is in `go.mod`, checked with `webclient/client.sha256`: change both together. Without them, `/play/` answers 404.
 
 `/play/lobby/` is everything around the turns: account, sessions, races, managing. `/` leads there. Other sites cannot show
 it in a frame. A browser cannot send the header `Authorization` with a WebSocket, so for `/v1/notifications` it gives
