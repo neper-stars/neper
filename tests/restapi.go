@@ -72,7 +72,7 @@ func NewAPITesterConfigUpdater(t *testing.T, log *zerolog.Logger, autoDelete boo
 	t.Helper()
 	return &APITesterConfigUpdater{
 		t:          t,
-		log:        log,
+		log:        untilTheEnd(t, *log),
 		autoDelete: autoDelete,
 	}
 }
@@ -156,7 +156,7 @@ func NewAPITester(t *testing.T, config ...RestAPIConfigUpdate) *APITester {
 	t.Helper()
 
 	testLogger := testutils.NewTestLogger(t)
-	var captureLogs = &captureWriter{nil, zerolog.ConsoleWriter{Out: testLogger}}
+	var captureLogs = &captureWriter{nil, newTestWriter(t, zerolog.ConsoleWriter{Out: testLogger})}
 	log := testLogger.Logger().Output(captureLogs)
 
 	tester := APITester{
