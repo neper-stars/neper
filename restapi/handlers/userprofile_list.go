@@ -54,6 +54,7 @@ func (h *UserProfilesList) handle(
 
 	var retList []*models.UserProfile
 	for i := range list {
+		hideEmail(&list[i].UserProfile, principal)
 		retList = append(retList, &list[i].UserProfile)
 	}
 	return retList, nil

@@ -26,7 +26,7 @@ type UserProfileReadHandler struct {
 }
 
 func (h *UserProfileReadHandler) handle(
-	ctx context.Context, profileID string,
+	ctx context.Context, profileID string, principal *models.Principal,
 ) (*models.UserProfile, error) {
 	log := *zerolog.Ctx(ctx)
 	tx, err := database.Begin(ctx, h.db)
@@ -44,14 +44,22 @@ func (h *UserProfileReadHandler) handle(
 		return nil, err
 	}
 
+	hideEmail(&userProfileDB.UserProfile, principal)
 	return &userProfileDB.UserProfile, nil
+}
+
+// hideEmail leaves the e-mail address to its owner and to the global managers
+func hideEmail(profile *models.UserProfile, principal *models.Principal) {
+	if !principal.IsGlobalManager && profile.ID != principal.Subject {
+		profile.Email = ""
+	}
 }
 
 // Handle handles the request
 func (h *UserProfileReadHandler) Handle(
 	params operations.UserProfileReadParams, principal *models.Principal,
 ) middleware.Responder {
-	profile, err := h.handle(params.HTTPRequest.Context(), params.UserProfileID)
+	profile, err := h.handle(params.HTTPRequest.Context(), params.UserProfileID, principal)
 	if err != nil {
 		switch {
 		case errors.Is(err, errs.ErrNotFound):

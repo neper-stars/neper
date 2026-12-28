@@ -58,7 +58,7 @@ func TestUserProfileCreateHandler(t *testing.T) {
 		require.False(t, user.IsManager, "user should not be a manager by default")
 
 		// reread from our api to see if members are correctly set
-		saroumaneUser, err := readHandler.handle(ctx, user.ID)
+		saroumaneUser, err := readHandler.handle(ctx, user.ID, &gandalfPrincipal)
 		require.NoError(t, err)
 		require.Equal(t, createRequest.Nickname, saroumaneUser.Nickname)
 		require.Equal(t, models.UserProfileStateActive, saroumaneUser.State, "user should be active after re-read")
