@@ -16,6 +16,7 @@ import (
 
 	"github.com/neper-stars/neper/auth"
 	errs "github.com/neper-stars/neper/lib/errors"
+	"github.com/neper-stars/neper/lib/logs"
 	"github.com/neper-stars/neper/lib/notify"
 	"github.com/neper-stars/neper/lib/registration"
 	"github.com/neper-stars/neper/models"
@@ -45,7 +46,7 @@ func (h *RegisterHandler) handle(
 		return nil, err
 	}
 	defer tx.RollbackIfOpened(log)
-	sqlH := database.NewSQLHelper(ctx, tx, log)
+	sqlH := database.NewSQLHelper(ctx, tx, logs.WithoutQueries(log))
 
 	// Validate input
 	if params.Registration == nil {

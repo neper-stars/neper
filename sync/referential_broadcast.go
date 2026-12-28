@@ -8,6 +8,8 @@ import (
 	jsoniter "github.com/json-iterator/go"
 	"github.com/rs/zerolog"
 	"orus.io/orus-io/go-orusapi/database"
+
+	"github.com/neper-stars/neper/lib/logs"
 )
 
 func guessDataType(data []byte) (datatype DataTypeEnum, err error) {
@@ -106,7 +108,7 @@ func (w *Worker) handleNeperReferentialBroadcast(ctx context.Context, data io.Re
 	}
 	defer tx.RollbackIfOpened(log)
 
-	sql := database.NewSQLHelper(ctx, tx, log)
+	sql := database.NewSQLHelper(ctx, tx, logs.WithoutQueries(log))
 
 	iter := jsoniter.ConfigDefault.BorrowIterator(make([]byte, 5*1024))
 	iter.Reset(data)

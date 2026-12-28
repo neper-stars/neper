@@ -12,6 +12,7 @@ import (
 	"github.com/rs/zerolog"
 	"orus.io/orus-io/go-orusapi/database"
 
+	"github.com/neper-stars/neper/lib/logs"
 	"github.com/neper-stars/neper/lib/serial"
 	"github.com/neper-stars/neper/models"
 )
@@ -88,7 +89,7 @@ func EnsureAdminUser(ctx context.Context, db *sqlx.DB, log *zerolog.Logger, opts
 	}
 	defer tx.RollbackIfOpened(*log)
 
-	txSqlH := database.NewSQLHelper(ctx, tx, *log)
+	txSqlH := database.NewSQLHelper(ctx, tx, logs.WithoutQueries(*log))
 	if _, err := txSqlH.Insert(&userProfileDB); err != nil {
 		return "", err
 	}

@@ -1,0 +1,3 @@
+kind: Fixed
+body: the API keys of the players are not written in the logs any more
+time: 2026-12-28T19:00:00.000000000+01:00

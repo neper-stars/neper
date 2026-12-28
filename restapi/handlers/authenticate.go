@@ -3,7 +3,6 @@ package handlers
 import (
 	"context"
 	"errors"
-	"fmt"
 	"net/http"
 
 	"github.com/go-openapi/runtime/middleware"
@@ -30,7 +29,9 @@ func (h *Authenticate) handle(
 	ctx context.Context, credentials *models.Credentials,
 ) (string, error) {
 	log := *zerolog.Ctx(ctx)
-	log.Debug().Str("credentials", fmt.Sprintf("%+v", credentials)).Msg("trying to auth with creds")
+	if credentials != nil {
+		log.Debug().Str("nickname", credentials.Nickname).Msg("trying to authenticate")
+	}
 	principal, err := h.auth.Authenticate(ctx, credentials)
 	if err != nil {
 		log.Debug().Msg("failed to auth")

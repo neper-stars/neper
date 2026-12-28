@@ -10,6 +10,7 @@ import (
 	orusapi "orus.io/orus-io/go-orusapi"
 	"orus.io/orus-io/go-orusapi/database"
 
+	"github.com/neper-stars/neper/lib/logs"
 	"github.com/neper-stars/neper/lib/serial"
 	"github.com/neper-stars/neper/models"
 )
@@ -89,7 +90,7 @@ func (cmd *CreateUserCmd) Execute([]string) error {
 	}
 	defer tx.RollbackIfOpened(*log)
 
-	sqlH := database.NewSQLHelper(ctx, tx, *log)
+	sqlH := database.NewSQLHelper(ctx, tx, logs.WithoutQueries(*log))
 	if _, err := sqlH.Insert(&userProfileDB); err != nil {
 		return fmt.Errorf("failed to create user: %w", err)
 	}

@@ -14,6 +14,7 @@ import (
 
 	"github.com/neper-stars/neper/auth"
 	errs "github.com/neper-stars/neper/lib/errors"
+	"github.com/neper-stars/neper/lib/logs"
 	"github.com/neper-stars/neper/models"
 	"github.com/neper-stars/neper/restapi/operations"
 )
@@ -45,7 +46,7 @@ func (h *UserProfileResetApikeyHandler) handle(
 		return nil, err
 	}
 	defer tx.RollbackIfOpened(log)
-	sqlH := database.NewSQLHelper(ctx, tx, log)
+	sqlH := database.NewSQLHelper(ctx, tx, logs.WithoutQueries(log))
 
 	// Check if user exists
 	var userProfileDB models.UserProfileDB

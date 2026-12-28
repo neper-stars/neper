@@ -21,6 +21,7 @@ import (
 	"orus.io/orus-io/go-orusapi/database"
 
 	neper "github.com/neper-stars/neper/lib"
+	"github.com/neper-stars/neper/lib/logs"
 	"github.com/neper-stars/neper/models"
 )
 
@@ -248,7 +249,8 @@ func (auth *Auth) Authenticate(
 		)
 
 	var authRes authDBResult
-	if err := database.GetContext(ctx, auth.db, &authRes, query, log); err != nil {
+	queryLog := logs.WithoutQueries(*log)
+	if err := database.GetContext(ctx, auth.db, &authRes, query, &queryLog); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			log.Debug().Msg("auth: no matching profile")
 			return nil, ErrInvalidCredentials
@@ -283,8 +285,7 @@ func (auth *Auth) Auth(header string) (*models.Principal, error) {
 	if !strings.HasPrefix(header, "Bearer ") {
 		return nil, openapi_errors.New(
 			http.StatusUnauthorized,
-			"Invalid Authorization header value. Expects 'Bearer <token>', got '%s'",
-			header)
+			"Invalid Authorization header value. Expects 'Bearer <token>'") // not the value: this is logged, and may hold an API key
 	}
 	tokenString := header[7:]
 
