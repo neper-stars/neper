@@ -93,6 +93,12 @@ func (h *GameCreateHandler) handle(
 			return err
 		}
 
+		var human bool
+		sessionPlayerRaces, human = HumanFirst(sessionPlayerRaces)
+		if !human {
+			return errs.NewErrPreconditionFailed("a game needs at least one human player")
+		}
+
 		// Normalize player orders to be contiguous (0, 1, 2, ...) without gaps.
 		// Gaps can occur when a player leaves before the game starts.
 		// This is important because the Turns array is indexed by player order.

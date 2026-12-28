@@ -347,10 +347,23 @@ func GetSessionInviteeIDs(sqlH database.SQLHelper, sessionID string, log *zerolo
 	return inviteeIDs, rows.Err()
 }
 
+// HumanFirst moves the first human player to the first place when a bot has it, because
+// Stars! refuses a bot there. The others keep their order. It returns false when there are only bots.
+// NormalizePlayerOrders then saves the new places.
+func HumanFirst(players []models.SessionPlayerRace) ([]models.SessionPlayerRace, bool) {
+	for i, player := range players {
+		if !player.IsBot {
+			ordered := append([]models.SessionPlayerRace{player}, players[:i]...)
+			return append(ordered, players[i+1:]...), true
+		}
+	}
+	return players, false
+}
+
 // NormalizePlayerOrders reassigns player orders to be contiguous (0, 1, 2, ...).
 // This is necessary because gaps can occur when players leave before the game starts.
 // The Turns array is indexed by player order, so gaps would cause index out of bounds errors.
-// Players should be already sorted by player_order ASC from SessionPlayerRaces.
+// Players should be already in the wanted order, for example by player_order ASC from SessionPlayerRaces.
 func NormalizePlayerOrders(sqlH *database.SQLHelper, sessionID string, players []models.SessionPlayerRace) ([]models.SessionPlayerRace, error) {
 	// Check if normalization is needed
 	needsNormalization := false
