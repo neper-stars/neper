@@ -15,13 +15,6 @@ func TestAuthentication(t *testing.T) {
 	apiTesterConfigUpdater := NewAPITesterConfigUpdater(t, &log, true)
 	tester := NewAPITester(t, apiTesterConfigUpdater.UpdateConfig)
 	defer tester.Close()
-	/*
-		log := testutils.GetLogger(t)
-		runner, shutdown := stars.GetTestStarsRunner(t, &log)
-		defer shutdown()
-		tester.Config.StarsRunner = runner
-	*/
-
 	tester.LoadFixtureFile("fixtures/sessions.json")
 	tester.LoadFixtureFile("fixtures/gandalf.json")
 	tester.LoadFixtureFile("fixtures/merry_nosession.json")

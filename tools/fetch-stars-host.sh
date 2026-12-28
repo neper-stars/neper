@@ -1,5 +1,5 @@
 #!/bin/sh
-# Fetches stars-host, that makes the games and turns without wine nor stars.exe, in the given directory.
+# Fetches stars-host, that makes the games and turns, in the given directory.
 # It is a static program for Linux x64. Change its version and its checksum together.
 set -eu
 

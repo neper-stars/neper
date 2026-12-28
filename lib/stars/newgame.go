@@ -7,7 +7,6 @@ import (
 	"io"
 	"os"
 	"path/filepath"
-	"strings"
 
 	"github.com/rs/zerolog"
 
@@ -19,31 +18,6 @@ const (
 	gameDefName = "game.def"
 )
 
-// wSessionSaveDir returns a "windows" directory name for the session save dir
-func (r *Runner) wSessionSaveDir(sessionID string) string {
-	return saveDirDriveLetter + windowsSep + sessionID
-}
-
-// localSessionSaveDir return a local directory name for the session save dir
-func (r *Runner) localSessionSaveDir(sessionID string) string {
-	return filepath.Join(r.SaveDir, sessionID)
-}
-
-// wStarsExecutablePath return a "windows" full path for the stars executable
-// ie: something like `s:\stars.exe`
-func (r *Runner) wStarsExecutablePath() string {
-	return r.wPathJoin(executableDirDriveLetter, starsExecutableName)
-}
-
-// wPathJoin takes multiple path segments and returns a joined result in the
-// windows fashion.
-// ie: dir1 + dir2 + file.txt => `dir1\dir2\file.txt`
-func (r *Runner) wPathJoin(segments ...string) string {
-	var segs []string
-	segs = append(segs, segments...)
-	return strings.Join(segs, windowsSep)
-}
-
 func (r *Runner) closeDeferred(closer io.ReadCloser) {
 	if err := closer.Close(); err != nil {
 		r.log.Err(err).Msg("failed to close resource")
@@ -54,7 +28,7 @@ func (r *Runner) closeDeferred(closer io.ReadCloser) {
 // this *GamesFiles struct will contain only Turns and nothing in Orders. (hence the name)
 func (r *Runner) gameFilesForTurn(sessionID string, players []models.SessionPlayerRace) (*GameFiles, error) {
 	gf := GameFiles{}
-	sessionDir := r.localSessionSaveDir(sessionID)
+	sessionDir := r.SessionDir(sessionID)
 	// here we go, first read the .xy file which should be named game.xy (universeBaseFilename)
 	universe, err := os.Open(filepath.Join(sessionDir, universeBaseFilename)) // #nosec G304 -- path from internal config
 	if err != nil {
@@ -135,17 +109,14 @@ type RaceFile struct {
 type RaceFiles []RaceFile
 
 func (r *Runner) NewGame(ctx context.Context, log *zerolog.Logger, sessionID string, gameInput *GameInput, players []models.SessionPlayerRace, races []models.Race) (*GameFiles, error) {
-	if r.Native() {
-		gameInput = gameInput.withoutDirectory()
-	}
 	content, err := gameInput.Content()
 	if err != nil {
 		log.Err(err).Msg("failed to generate game input to create new stars game")
 		return nil, err
 	}
 
-	sessionDir := r.localSessionSaveDir(sessionID)
-	if err := os.MkdirAll(sessionDir, 0770); err != nil { // #nosec G301 -- dir needs group write for wine
+	sessionDir := r.SessionDir(sessionID)
+	if err := os.MkdirAll(sessionDir, 0750); err != nil {
 		r.log.Err(err).Str("sessionID", sessionID).Msg("failed to create session dir")
 		return nil, err
 	}
@@ -161,7 +132,11 @@ func (r *Runner) NewGame(ctx context.Context, log *zerolog.Logger, sessionID str
 		return nil, err
 	}
 
-	if err := r.newGame(ctx, sessionID, content); err != nil {
+	if err := r.saveGameDef(sessionID, content.Bytes()); err != nil {
+		return nil, err
+	}
+	if err := r.newGame(ctx, sessionID); err != nil {
+		log.Err(err).Str("sessionID", sessionID).Msg("failed generate new game")
 		return nil, err
 	}
 	return r.gameFilesForTurn(sessionID, players)
@@ -202,7 +177,7 @@ func (r *Runner) newRaceFiles(players []models.SessionPlayerRace, races []models
 }
 
 func (r *Runner) saveRaceFilesToSessionDir(sessionID string, rf RaceFiles) error {
-	sessionDir := r.localSessionSaveDir(sessionID)
+	sessionDir := r.SessionDir(sessionID)
 	for i := range rf {
 		if err := r.saveRaceFile(sessionDir, rf[i]); err != nil {
 			return err
@@ -213,7 +188,7 @@ func (r *Runner) saveRaceFilesToSessionDir(sessionID string, rf RaceFiles) error
 
 func (r *Runner) saveRaceFile(sessionDir string, raceFile RaceFile) error {
 	raceFileName := filepath.Join(sessionDir, fmt.Sprintf("game.r%d", raceFile.PlayerOrder+1))
-	targetRace, err := os.OpenFile(raceFileName, os.O_RDWR|os.O_CREATE, 0660)
+	targetRace, err := os.OpenFile(raceFileName, os.O_RDWR|os.O_CREATE, 0600)
 	if err != nil {
 		r.log.Err(err).Str("filename", raceFileName).Msg("failed to open race file for creation")
 		return err
@@ -242,44 +217,11 @@ func (r *Runner) saveRaceFile(sessionDir string, raceFile RaceFile) error {
 	return nil
 }
 
-func (r *Runner) newGame(ctx context.Context, sessionID string, content io.Reader) error {
-	sessionDir := r.localSessionSaveDir(sessionID)
-	localPath := filepath.Join(sessionDir, gameDefName)
-	targetGameDef, err := os.OpenFile(localPath, os.O_RDWR|os.O_CREATE, 0660)
-	if err != nil {
-		r.log.Err(err).Str("sessionID", sessionID).Msg("failed to create game def for session new game")
-		return err
-	}
-	defer func() {
-		if err := targetGameDef.Close(); err != nil {
-			r.log.Err(err).Str("sessionID", sessionID).Msg("failed to close game.def after writing to it")
-		}
-	}()
-	_, err = io.Copy(targetGameDef, content)
-	if err != nil {
+// saveGameDef writes the description of a new game, that stars-host reads
+func (r *Runner) saveGameDef(sessionID string, content []byte) error {
+	name := filepath.Join(r.SessionDir(sessionID), gameDefName)
+	if err := os.WriteFile(name, content, 0600); err != nil {
 		r.log.Err(err).Str("sessionID", sessionID).Msg("failed to write: game.def")
-		return err
-	}
-	// ensure content is on disk before calling stars on the file
-	if err := targetGameDef.Sync(); err != nil {
-		r.log.Err(err).Str("sessionID", sessionID).Msg("failed to sync to disk: game.def")
-		return err
-	}
-
-	if r.Native() {
-		return r.nativeGame(ctx, sessionID)
-	}
-	gameDefWindowsPath := r.wPathJoin(r.wSessionSaveDir(sessionID), gameDefName)
-	// use content to create a new game
-	stdOut, stdErr, err := r.prefix.RunWine(r.wStarsExecutablePath(), "-a", gameDefWindowsPath)
-	// Clean up any lingering wine processes after the command completes
-	r.prefix.KillWineserver()
-	if err != nil {
-		r.log.Err(err).
-			Str("sessionID", sessionID).
-			Str("stdOut", strings.Join(stdOut, " ")).
-			Str("stdErr", strings.Join(stdErr, " ")).
-			Msg("failed generate new game")
 		return err
 	}
 	return nil

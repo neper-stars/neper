@@ -28,8 +28,6 @@ jobs:
   test:
     name: Test
     runs-on: ubuntu-latest
-    container:
-      image: neperstars/neper-test:go1.27.5
     services:
       postgres:
         image: postgres:16.16
@@ -37,6 +35,8 @@ jobs:
           POSTGRES_USER: neper
           POSTGRES_PASSWORD: neper
           POSTGRES_DB: neper
+        ports:
+          - 5432:5432
         options: >-
           --health-cmd "pg_isready -U neper"
           --health-interval 5s
@@ -45,10 +45,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.27.5"
+
+      - uses: jdx/mise-action@v2
+
       - name: Run tests
         run: mise run test
         env:
-          TEST_DB_DSN: "postgres://neper:neper@postgres:5432/neper?sslmode=disable"
+          TEST_DB_DSN: "postgres://neper:neper@localhost:5432/neper?sslmode=disable"
 
   vulncheck:
     name: Vulnerability Check

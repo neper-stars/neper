@@ -14,7 +14,7 @@ func TestSaveOrderFilesReplacesOldOnes(t *testing.T) {
 	runner := GetTestStarsRunner(t, &log)
 	sessionID := "test-old-orders"
 	sessionDir := runner.SessionDir(sessionID)
-	require.NoError(t, os.MkdirAll(sessionDir, 0770)) //nolint:gosec // Stars! executable requires group write access
+	require.NoError(t, os.MkdirAll(sessionDir, 0750))
 
 	require.NoError(t, runner.saveOrderFilesToSessionDir(sessionID, [][]byte{[]byte("blocking"), []byte("long orders")}))
 	require.NoError(t, runner.saveOrderFilesToSessionDir(sessionID, [][]byte{nil, []byte("short")}))
@@ -34,12 +34,12 @@ func TestCleanupSessionDir(t *testing.T) {
 	t.Run("cleanup_removes_session_directory", func(t *testing.T) {
 		// Create a session directory with some files
 		sessionDir := runner.SessionDir(sessionID)
-		err := os.MkdirAll(sessionDir, 0770)
+		err := os.MkdirAll(sessionDir, 0750)
 		require.NoError(t, err)
 
 		// Create a dummy file in the directory
 		dummyFile := sessionDir + "/game.xy"
-		err = os.WriteFile(dummyFile, []byte("test data"), 0660) //nolint:gosec // Stars! executable requires group write access
+		err = os.WriteFile(dummyFile, []byte("test data"), 0600)
 		require.NoError(t, err)
 
 		// Verify directory exists

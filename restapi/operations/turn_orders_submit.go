@@ -42,8 +42,7 @@ The body is the Submission type of the package engine/game of stars-modernclient
 the one of the turn (see /turn/{year}/state), and its "orders" are done in their order. An order
 that the game would not accept refuses all of them, with its position in the message.
 
-A 412 error occurs when the session is archived, when the schema is not the one of this server, and
-when the server uses stars.exe to generate the turns: it needs order files.
+A 412 error occurs when the session is archived, and when the schema is not the one of this server.
 
 
 */

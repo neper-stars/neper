@@ -21,7 +21,7 @@ func fakeHost(t *testing.T, script string) (*Runner, *GameFiles) {
 	program := filepath.Join(dir, "stars-host")
 	require.NoError(t, os.WriteFile(program, []byte("#!/bin/sh\n"+script), 0700)) //nolint:gosec // a program of this test
 	runner, err := NewRunner(&log, &RunnerOptions{
-		StarsHost: program, SaveDir: filepath.Join(dir, "saves"), ExecutableDir: dir, WinePrefix: filepath.Join(dir, "wine"), CommandsTimeout: 1,
+		StarsHost: program, SaveDir: filepath.Join(dir, "saves"), StarsHostTimeout: 1,
 	})
 	require.NoError(t, err)
 	host, err := os.ReadFile("../../restapi/handlers/fixtures/merryvsgollum/Game.hst")
@@ -29,7 +29,7 @@ func fakeHost(t *testing.T, script string) (*Runner, *GameFiles) {
 	return runner, &GameFiles{HostFile: host, Universe: []byte("map")}
 }
 
-func TestNativeTurnFailures(t *testing.T) {
+func TestHostTurnFailures(t *testing.T) {
 	ctx := context.Background()
 	t.Run("nothing happens", func(t *testing.T) {
 		runner, files := fakeHost(t, "echo 'stars-host: no map' >&2\nexit 0")
@@ -61,16 +61,19 @@ func TestNativeTurnFailures(t *testing.T) {
 		assert.Error(t, runner.Init())
 		assert.False(t, runner.IsReady())
 	})
+	t.Run("in the PATH", func(t *testing.T) {
+		runner, _ := fakeHost(t, "echo 1.0")
+		t.Setenv("PATH", filepath.Dir(runner.starsHost))
+		runner.starsHost = "stars-host"
+		require.NoError(t, runner.Init())
+		assert.True(t, runner.IsReady())
+	})
 }
 
-// Needs the path of the real stars-host in STARS_HOST
-func TestNativeGame(t *testing.T) {
+func TestHostGame(t *testing.T) {
 	log := testutils.GetLogger(t)
 	ctx := context.Background()
 	runner := GetTestStarsRunner(t, &log)
-	if !runner.Native() {
-		t.Skip("STARS_HOST is not set")
-	}
 	const sessionID = "shireID"
 	files, err := runner.NewGame(ctx, &log, sessionID, testGameInput(t, log), testPlayers(t), GetTestRaces(t))
 	require.NoError(t, err)

@@ -8,7 +8,6 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"strings"
 	"sync"
 
 	sq "github.com/Masterminds/squirrel"
@@ -20,7 +19,6 @@ import (
 
 	errs "github.com/neper-stars/neper/lib/errors"
 	"github.com/neper-stars/neper/lib/notify"
-	"github.com/neper-stars/neper/lib/wine"
 	"github.com/neper-stars/neper/models"
 )
 
@@ -34,7 +32,7 @@ const (
 
 // TurnGenerator listens on NATs for Turn.NeedsGeneration subjects
 // when received it will get the files out of the db, save them in
-// a directory and launch stars!.exe on the files to generate the new
+// a directory and launch stars-host on the files to generate the new
 // turn.
 // Get back the new turn files and save them into database.
 // Once done it will submit a notification to the clients using
@@ -283,8 +281,8 @@ func sessionFilesQueryByYear(sessionID string, year int) sq.SelectBuilder {
 }
 
 func (r *Runner) GenTurn(ctx context.Context, log *zerolog.Logger, sessionID string, gameFiles *GameFiles, players []models.SessionPlayerRace) (*GameFiles, error) {
-	sessionDir := r.localSessionSaveDir(sessionID)
-	if err := os.MkdirAll(sessionDir, 0770); err != nil { // #nosec G301 -- dir needs group write for wine
+	sessionDir := r.SessionDir(sessionID)
+	if err := os.MkdirAll(sessionDir, 0750); err != nil {
 		r.log.Err(err).Str("sessionID", sessionID).Msg("failed to create session dir")
 		return nil, err
 	}
@@ -312,13 +310,13 @@ func (r *Runner) GenTurn(ctx context.Context, log *zerolog.Logger, sessionID str
 }
 
 func (r *Runner) saveUniverseFileToSessionDir(sessionID string, content []byte) error {
-	sessionDir := r.localSessionSaveDir(sessionID)
+	sessionDir := r.SessionDir(sessionID)
 	return saveUniverseFile(r.log, sessionDir, content)
 }
 
 func saveUniverseFile(log *zerolog.Logger, sessionDir string, content []byte) error {
 	targetFileName := filepath.Join(sessionDir, universeBaseFilename)
-	targetFile, err := os.OpenFile(targetFileName, os.O_RDWR|os.O_CREATE|os.O_TRUNC, 0660)
+	targetFile, err := os.OpenFile(targetFileName, os.O_RDWR|os.O_CREATE|os.O_TRUNC, 0600)
 	if err != nil {
 		log.Err(err).Str("filename", targetFileName).Msg("failed to open universe file for creation")
 		return err
@@ -340,13 +338,13 @@ func saveUniverseFile(log *zerolog.Logger, sessionDir string, content []byte) er
 }
 
 func (r *Runner) saveHostFileToSessionDir(sessionID string, content []byte) error {
-	sessionDir := r.localSessionSaveDir(sessionID)
+	sessionDir := r.SessionDir(sessionID)
 	return saveHostFile(r.log, sessionDir, content)
 }
 
 func saveHostFile(log *zerolog.Logger, sessionDir string, content []byte) error {
 	targetFileName := filepath.Join(sessionDir, hostBaseFilename)
-	targetFile, err := os.OpenFile(targetFileName, os.O_RDWR|os.O_CREATE|os.O_TRUNC, 0660)
+	targetFile, err := os.OpenFile(targetFileName, os.O_RDWR|os.O_CREATE|os.O_TRUNC, 0600)
 	if err != nil {
 		log.Err(err).Str("filename", targetFileName).Msg("failed to open host file for creation")
 		return err
@@ -368,7 +366,7 @@ func saveHostFile(log *zerolog.Logger, sessionDir string, content []byte) error 
 }
 
 func (r *Runner) saveOrderFilesToSessionDir(sessionID string, orderFiles [][]byte) error {
-	sessionDir := r.localSessionSaveDir(sessionID)
+	sessionDir := r.SessionDir(sessionID)
 	// The directory is kept after a failure: stars! must not read the orders of the last
 	// try, the player may not have any now.
 	old, err := filepath.Glob(filepath.Join(sessionDir, orderBaseFilename+"*"))
@@ -392,7 +390,7 @@ func (r *Runner) saveOrderFilesToSessionDir(sessionID string, orderFiles [][]byt
 
 func saveOrderFile(log *zerolog.Logger, sessionDir string, content []byte, playerOrder int) error {
 	targetFileName := filepath.Join(sessionDir, fmt.Sprintf("%s%d", orderBaseFilename, playerOrder+1))
-	targetFile, err := os.OpenFile(targetFileName, os.O_RDWR|os.O_CREATE|os.O_TRUNC, 0660)
+	targetFile, err := os.OpenFile(targetFileName, os.O_RDWR|os.O_CREATE|os.O_TRUNC, 0600)
 	if err != nil {
 		log.Err(err).Str("filename", targetFileName).Msg("failed to open order file for creation")
 		return err
@@ -410,35 +408,5 @@ func saveOrderFile(log *zerolog.Logger, sessionDir string, content []byte, playe
 	}
 	log.Debug().Int("# bytes", n).Str("turnFile", targetFileName).Msg("wrote order file")
 
-	return nil
-}
-
-func (r *Runner) newTurn(ctx context.Context, sessionID string) error {
-	if r.Native() {
-		return r.nativeTurn(ctx, sessionID)
-	}
-	hostWFilePath := r.wPathJoin(r.wSessionSaveDir(sessionID), hostBaseFilename)
-	// Load the host file, generate 1 turn and quit.
-	// wine stars.exe -g game.hst
-	var screenshot []byte
-	stdOut, stdErr, err := r.prefix.RunWineWatched(func() {
-		var err error
-		if screenshot, err = r.Screenshot(); err != nil {
-			r.log.Err(err).Str("sessionID", sessionID).Msg("failed to take a screenshot")
-		}
-	}, r.wStarsExecutablePath(), "-g", hostWFilePath)
-	// Clean up any lingering wine processes after the command completes
-	r.prefix.KillWineserver()
-	if errors.Is(err, wine.ErrTimeout) {
-		err = &TurnTimeoutError{EngineMessage: wine.LastMessageBox(stdErr), Screenshot: screenshot}
-	}
-	if err != nil {
-		r.log.Err(err).
-			Str("sessionID", sessionID).
-			Str("stdOut", strings.Join(stdOut, " ")).
-			Str("stdErr", strings.Join(stdErr, " ")).
-			Msg("failed generate new turn")
-		return err
-	}
 	return nil
 }

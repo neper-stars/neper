@@ -39,7 +39,7 @@ func TestSubmitOrdersAsJSON(t *testing.T) {
 	const sessionID = "merryvsgollumID"
 	turnSubmitter := sessionSubmitter.NewTestSessionSubmitter(&log)
 	files := NewTurnSubmitHandler(&log, testdb.DB, turnSubmitter, nil)
-	handler := NewTurnOrdersSubmitHandler(files, true)
+	handler := NewTurnOrdersSubmitHandler(files)
 	submit := func(t *testing.T, h *TurnOrdersSubmitHandler, user string, year int64, text string) (*TurnDetails, error) {
 		t.Helper()
 		var body any
@@ -78,11 +78,6 @@ func TestSubmitOrdersAsJSON(t *testing.T) {
 			assert.Empty(t, turnSubmitter.Msgs)
 		})
 	}
-
-	t.Run("stars_exe_needs_files", func(t *testing.T) {
-		_, err := submit(t, NewTurnOrdersSubmitHandler(files, false), "gollumID", 2400, valid)
-		require.ErrorIs(t, err, errs.ErrPreconditionFailed)
-	})
 
 	t.Run("the_last_player_submits", func(t *testing.T) {
 		details, err := submit(t, handler, "gollumID", 2400, valid)

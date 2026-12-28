@@ -71,10 +71,9 @@ type RestAPIConfigUpdate func(restapi.Config) restapi.Config
 func NewAPITesterConfigUpdater(t *testing.T, log *zerolog.Logger, autoDelete bool) *APITesterConfigUpdater {
 	t.Helper()
 	return &APITesterConfigUpdater{
-		t:           t,
-		log:         log,
-		autoDelete:  autoDelete,
-		WineTimeout: 60,
+		t:          t,
+		log:        log,
+		autoDelete: autoDelete,
 	}
 }
 
@@ -82,12 +81,10 @@ type APITesterConfigUpdater struct {
 	t          *testing.T
 	log        *zerolog.Logger
 	autoDelete bool
-	// WineTimeout is the time in seconds given to stars! to finish
-	WineTimeout int
 }
 
 func (a *APITesterConfigUpdater) UpdateConfig(config restapi.Config) restapi.Config {
-	runner := stars.GetTestStarsRunnerWithTimeout(a.t, a.log, a.autoDelete, a.WineTimeout)
+	runner := stars.GetTestStarsRunnerWithAutoDelete(a.t, a.log, a.autoDelete)
 	config.StarsRunner = runner
 
 	// NATS setup

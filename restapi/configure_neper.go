@@ -68,7 +68,7 @@ type Config struct {
 	SessionOptions *session.Options
 
 	// InitDone is closed when background initialization is complete
-	// (serial keys loaded, wine prefix initialized)
+	// (serial keys loaded, stars-host checked)
 	InitDone chan struct{}
 }
 
@@ -136,7 +136,6 @@ func ConfigureAPI(api *operations.NeperAPI, server *orusapi.Server, config Confi
 	// Use the pre-initialized authenticator from config
 	api.KeyAuth = config.Authenticator.Auth
 	config.OnShutdown(config.Authenticator.Close)
-	config.OnShutdown(config.StarsRunner.Shutdown)
 	config.OnShutdown(config.TurnGenerator.Shutdown)
 	// Close NATS client connection before shutting down the server
 	// This ensures clean disconnection and prevents "CLOSED" state errors
@@ -240,7 +239,7 @@ func ConfigureAPI(api *operations.NeperAPI, server *orusapi.Server, config Confi
 
 	turnSubmitHandler := handlers.NewTurnSubmitHandler(&config.Log, config.DB, turnSubmitter, config.NotifyService)
 	api.TurnSubmitHandler = turnSubmitHandler
-	api.TurnOrdersSubmitHandler = handlers.NewTurnOrdersSubmitHandler(turnSubmitHandler, config.StarsRunner.Native())
+	api.TurnOrdersSubmitHandler = handlers.NewTurnOrdersSubmitHandler(turnSubmitHandler)
 	// orders status (list of players who have submitted orders)
 	api.OrdersStatusHandler = handlers.NewOrdersStatusHandler(&config.Log, config.DB)
 

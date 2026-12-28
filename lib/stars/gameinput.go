@@ -11,7 +11,6 @@ import (
 	"github.com/neper-stars/neper/models"
 )
 
-const windowsSep = "\\"
 const universeBaseFilename = "game.xy"
 const hostBaseFilename = "game.hst"
 const turnBaseFilename = "game.m"
@@ -23,45 +22,28 @@ func must(err error) {
 	}
 }
 
-func NewGameInput(log *zerolog.Logger, sessionID, sessionName string, r models.Ruleset, p []models.SessionPlayerRace) *GameInput {
+// NewGameInput describes a new game. Its files are in the directory of the session, where stars-host runs.
+func NewGameInput(log *zerolog.Logger, sessionName string, r models.Ruleset, p []models.SessionPlayerRace) *GameInput {
 	g := GameInput{
-		log:             log,
-		BaseDir:         saveDirDriveLetter, // this is the wine base (eg: s:\) which we will concat with sessionID
-		SessionID:       sessionID,
-		SessionName:     sessionName,
-		NumberOfPlayers: len(p),
-		RuleSet:         r,
-		Players:         p,
+		log:              log,
+		SessionName:      sessionName,
+		NumberOfPlayers:  len(p),
+		RuleSet:          r,
+		Players:          p,
+		UniverseFilename: universeBaseFilename,
 	}
-	g.computeUniverseFilename()
 	g.computeRaces()
 	return &g
 }
 
 type GameInput struct {
 	log              *zerolog.Logger
-	BaseDir          string
-	SessionID        string
 	SessionName      string
 	NumberOfPlayers  int
 	RuleSet          models.Ruleset
 	Players          []models.SessionPlayerRace
 	Races            []string
 	UniverseFilename string
-}
-
-// withoutDirectory returns the same game with relative names, for stars-host: it runs in the
-// directory of the session and does not know the drives of windows.
-func (g *GameInput) withoutDirectory() *GameInput {
-	relative := *g
-	relative.BaseDir, relative.Races = "", nil
-	relative.computeUniverseFilename()
-	relative.computeRaces()
-	return &relative
-}
-
-func (g *GameInput) computeUniverseFilename() {
-	g.UniverseFilename = g.gameFile(universeBaseFilename)
 }
 
 func (g *GameInput) computeRaces() {
@@ -78,20 +60,8 @@ func (g *GameInput) botLine(pr models.SessionPlayerRace) string {
 	return fmt.Sprintf("# %s %d", pr.RaceID, *pr.BotLevel)
 }
 
-func (g *GameInput) gameDir() string {
-	return g.BaseDir + windowsSep + g.SessionID
-}
-
-func (g *GameInput) gameFile(fn string) string {
-	if g.BaseDir == "" {
-		return fn
-	}
-	return g.gameDir() + windowsSep + fn
-}
-
 func (g *GameInput) playerLine(pr models.SessionPlayerRace) string {
-	p := g.gameFile(fmt.Sprintf("game.r%d", pr.PlayerOrder+1))
-	return p
+	return fmt.Sprintf("game.r%d", pr.PlayerOrder+1)
 }
 
 func (g *GameInput) Content() (*bytes.Buffer, error) {

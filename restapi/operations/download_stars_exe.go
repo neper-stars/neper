@@ -35,8 +35,8 @@ func NewDownloadStarsExe(ctx *middleware.Context, handler DownloadStarsExeHandle
 
 download the Stars! game executable
 
-Download the embedded Stars! game executable (stars.exe).
-This is the game client needed to play Stars! games.
+Download the original Stars! game (stars.exe), for the players who want to use it.
+The server never runs it.
 
 
 */

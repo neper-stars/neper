@@ -12,19 +12,15 @@ import (
 	sq "github.com/Masterminds/squirrel"
 	"github.com/go-openapi/strfmt"
 	"github.com/m4rw3r/uuid"
-	hs "github.com/neper-stars/houston"
 	"orus.io/orus-io/go-orusapi/database"
 
-	"github.com/neper-stars/neper/lib/wine"
 	"github.com/neper-stars/neper/models"
 	"github.com/neper-stars/neper/models/types"
 )
 
-// TurnTimeoutError is returned when stars! did not finish a turn in time. Most often
-// it is showing an error message and waits for someone to close the window.
+// TurnTimeoutError is returned when stars-host did not finish a turn in time.
 type TurnTimeoutError struct {
-	EngineMessage string // text of the window, if any
-	Screenshot    []byte // PNG picture of the screen, nil if it could not be taken
+	EngineMessage string // what it said, if anything
 }
 
 // Error ...
@@ -32,11 +28,11 @@ func (e *TurnTimeoutError) Error() string {
 	if e.EngineMessage == "" {
 		return "turn generation timed out"
 	}
-	return "turn generation timed out, stars! says: " + e.EngineMessage
+	return "turn generation timed out, stars-host says: " + e.EngineMessage
 }
 
 // Unwrap ...
-func (e *TurnTimeoutError) Unwrap() error { return wine.ErrTimeout }
+func (e *TurnTimeoutError) Unwrap() error { return errTimeout }
 
 // newTurnAttempt describes the result of a turn generation.
 func newTurnAttempt(orders string, err error) types.TurnAttempt {
@@ -50,7 +46,6 @@ func newTurnAttempt(orders string, err error) types.TurnAttempt {
 	switch {
 	case errors.As(err, &timeout):
 		attempt.EngineMessage = timeout.EngineMessage
-		attempt.Screenshot = B64Encode(timeout.Screenshot)
 	case errors.As(err, &refused) && refused.EngineMessage != "":
 		attempt.EngineMessage = refused.EngineMessage
 	default:
@@ -59,9 +54,8 @@ func newTurnAttempt(orders string, err error) types.TurnAttempt {
 	return attempt
 }
 
-// diagnoseTurn finds which orders prevent stars! from generating a turn. It tries
-// without any orders, then with the orders of each player alone. This takes as long
-// as the timeout for each blocking player and a few seconds for the others.
+// diagnoseTurn finds which orders prevent stars-host from generating a turn. It tries
+// without any orders, then with the orders of each player alone.
 func (r *Runner) diagnoseTurn(ctx context.Context, gameFiles *GameFiles) ([]types.TurnAttempt, error) {
 	try := func(orders string, orderFiles [][]byte) (types.TurnAttempt, error) {
 		if err := ctx.Err(); err != nil {
@@ -110,34 +104,13 @@ func (r *Runner) tryTurn(ctx context.Context, gameFiles *GameFiles, orderFiles [
 	}()
 	name := filepath.Base(dir)
 	if err := errors.Join(
-		os.Chmod(dir, 0770), // #nosec G302 -- like the session dirs: wine needs the group access
 		r.saveOrderFilesToSessionDir(name, orderFiles),
 		r.saveUniverseFileToSessionDir(name, gameFiles.Universe),
 		r.saveHostFileToSessionDir(name, gameFiles.HostFile),
 	); err != nil {
 		return err
 	}
-	if err := r.newTurn(ctx, name); err != nil {
-		return err
-	}
-
-	// stars! does not tell when it fails: look at the result
-	before, err := hs.FileData(gameFiles.HostFile).FileHeader()
-	if err != nil {
-		return err
-	}
-	content, err := os.ReadFile(filepath.Join(dir, hostBaseFilename)) // #nosec G304 -- path from internal config
-	if err != nil {
-		return err
-	}
-	after, err := hs.FileData(content).FileHeader()
-	if err != nil {
-		return err
-	}
-	if after.Year() != before.Year()+1 {
-		return errors.New("stars! did not generate the turn")
-	}
-	return nil
+	return r.newTurn(ctx, name)
 }
 
 // reportFailure looks for the reason of a turn failure, stores it for the managers

@@ -1,0 +1,3 @@
+kind: Removed
+body: 'Neper does not use Wine, Xvfb nor stars.exe any more: stars-host makes all games and turns, install it when you do not use the Docker image. Remove stars_executable_dir, wine_prefix, wine_commands_timeout and display from your configuration file, Neper refuses unknown options there'
+time: 2026-12-28T18:00:05.000000000+01:00

@@ -7,7 +7,6 @@ require (
 	github.com/cockroachdb/apd/v3 v3.2.1
 	github.com/dlmiddlecote/sqlstats v1.0.2
 	github.com/fatih/structtag v1.2.0
-	github.com/go-cmd/cmd v1.4.2
 	github.com/go-openapi/errors v0.22.9
 	github.com/go-openapi/loads v0.25.3
 	github.com/go-openapi/runtime v0.33.5
@@ -41,7 +40,6 @@ require (
 	github.com/stretchr/testify v1.12.1
 	github.com/ulikunitz/xz v0.5.15
 	github.com/zenazn/goji v0.9.0
-	golang.org/x/sys v0.51.0
 	golang.org/x/time v0.16.0
 	gopkg.in/dgrijalva/jwt-go.v3 v3.2.0
 	orus.io/orus-io/go-orusapi v0.0.0-20261126162646-34fed0c0c641
@@ -96,6 +94,7 @@ require (
 	golang.org/x/crypto v0.61.0 // indirect
 	golang.org/x/net v0.64.0 // indirect
 	golang.org/x/sync v0.25.0 // indirect
+	golang.org/x/sys v0.51.0 // indirect
 	golang.org/x/term v0.49.0 // indirect
 	golang.org/x/text v0.45.0 // indirect
 	google.golang.org/protobuf v1.36.12 // indirect

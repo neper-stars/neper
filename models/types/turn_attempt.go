@@ -34,12 +34,10 @@ type TurnAttempt struct {
 	Nickname    string `json:"nickname,omitempty"`
 	// passing or blocking
 	Result string `json:"result"`
-	// Text of the window stars! was showing
+	// What stars-host said
 	EngineMessage string `json:"engine_message,omitempty"`
 	// Other reason of the failure
 	Error string `json:"error,omitempty"`
-	// Screen of stars! when it was stopped (PNG encoded in base64)
-	Screenshot string `json:"screenshot,omitempty"`
 }
 
 // TurnAttemptList is a list of TurnAttempt

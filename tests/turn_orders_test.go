@@ -2,7 +2,6 @@ package tests
 
 import (
 	"net/http"
-	"os"
 	"testing"
 	"time"
 
@@ -12,11 +11,7 @@ import (
 )
 
 // A game played with JSON only: the state of a turn, the orders, and the state of the next one.
-// Needs the path of stars-host in STARS_HOST.
 func TestTurnOrders(t *testing.T) {
-	if os.Getenv("STARS_HOST") == "" {
-		t.Skip("STARS_HOST is not set")
-	}
 	log := testutils.GetLogger(t)
 	tester := NewAPITester(t, NewAPITesterConfigUpdater(t, &log, true).UpdateConfig)
 	defer tester.Close()

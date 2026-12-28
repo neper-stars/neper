@@ -36,8 +36,8 @@ func NewTurnFailureGet(ctx *middleware.Context, handler TurnFailureGetHandler) *
 know why a turn could not be generated (managers only)
 
 Returns the last failure of stars! to generate the turn following the given year:
-which players have orders that block the generation, with the message and a screenshot
-of stars! each time.
+which players have orders that block the generation, with the message
+of the game engine each time.
 Managers receive a turn_failure notification when a report is available.
 This endpoint is restricted to session managers and global managers only.
 

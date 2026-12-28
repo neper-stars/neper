@@ -186,7 +186,7 @@ func init() {
     },
     "/v1/downloads/stars.exe": {
       "get": {
-        "description": "Download the embedded Stars! game executable (stars.exe).\nThis is the game client needed to play Stars! games.\n",
+        "description": "Download the original Stars! game (stars.exe), for the players who want to use it.\nThe server never runs it.\n",
         "produces": [
           "application/octet-stream"
         ],
@@ -1587,7 +1587,7 @@ func init() {
     },
     "/v1/sessions/{session_id}/turn/{year}/failure": {
       "get": {
-        "description": "Returns the last failure of stars! to generate the turn following the given year:\nwhich players have orders that block the generation, with the message and a screenshot\nof stars! each time.\nManagers receive a turn_failure notification when a report is available.\nThis endpoint is restricted to session managers and global managers only.\n",
+        "description": "Returns the last failure of stars! to generate the turn following the given year:\nwhich players have orders that block the generation, with the message\nof the game engine each time.\nManagers receive a turn_failure notification when a report is available.\nThis endpoint is restricted to session managers and global managers only.\n",
         "summary": "know why a turn could not be generated (managers only)",
         "operationId": "turnFailureGet",
         "parameters": [
@@ -1628,7 +1628,7 @@ func init() {
     },
     "/v1/sessions/{session_id}/turn/{year}/orders": {
       "put": {
-        "description": "Submit all your orders for the current turn. This is final, like the submission of an order file:\nsend them only once.\n\nThe body is the Submission type of the package engine/game of stars-modernclient: its \"schema\" is\nthe one of the turn (see /turn/{year}/state), and its \"orders\" are done in their order. An order\nthat the game would not accept refuses all of them, with its position in the message.\n\nA 412 error occurs when the session is archived, when the schema is not the one of this server, and\nwhen the server uses stars.exe to generate the turns: it needs order files.\n",
+        "description": "Submit all your orders for the current turn. This is final, like the submission of an order file:\nsend them only once.\n\nThe body is the Submission type of the package engine/game of stars-modernclient: its \"schema\" is\nthe one of the turn (see /turn/{year}/state), and its \"orders\" are done in their order. An order\nthat the game would not accept refuses all of them, with its position in the message.\n\nA 412 error occurs when the session is archived, and when the schema is not the one of this server.\n",
         "summary": "submit your orders for the turn, as JSON",
         "operationId": "turnOrdersSubmit",
         "parameters": [
@@ -2407,7 +2407,7 @@ func init() {
     },
     "/v1/downloads/stars.exe": {
       "get": {
-        "description": "Download the embedded Stars! game executable (stars.exe).\nThis is the game client needed to play Stars! games.\n",
+        "description": "Download the original Stars! game (stars.exe), for the players who want to use it.\nThe server never runs it.\n",
         "produces": [
           "application/octet-stream"
         ],
@@ -4281,7 +4281,7 @@ func init() {
     },
     "/v1/sessions/{session_id}/turn/{year}/failure": {
       "get": {
-        "description": "Returns the last failure of stars! to generate the turn following the given year:\nwhich players have orders that block the generation, with the message and a screenshot\nof stars! each time.\nManagers receive a turn_failure notification when a report is available.\nThis endpoint is restricted to session managers and global managers only.\n",
+        "description": "Returns the last failure of stars! to generate the turn following the given year:\nwhich players have orders that block the generation, with the message\nof the game engine each time.\nManagers receive a turn_failure notification when a report is available.\nThis endpoint is restricted to session managers and global managers only.\n",
         "summary": "know why a turn could not be generated (managers only)",
         "operationId": "turnFailureGet",
         "parameters": [
@@ -4334,7 +4334,7 @@ func init() {
     },
     "/v1/sessions/{session_id}/turn/{year}/orders": {
       "put": {
-        "description": "Submit all your orders for the current turn. This is final, like the submission of an order file:\nsend them only once.\n\nThe body is the Submission type of the package engine/game of stars-modernclient: its \"schema\" is\nthe one of the turn (see /turn/{year}/state), and its \"orders\" are done in their order. An order\nthat the game would not accept refuses all of them, with its position in the message.\n\nA 412 error occurs when the session is archived, when the schema is not the one of this server, and\nwhen the server uses stars.exe to generate the turns: it needs order files.\n",
+        "description": "Submit all your orders for the current turn. This is final, like the submission of an order file:\nsend them only once.\n\nThe body is the Submission type of the package engine/game of stars-modernclient: its \"schema\" is\nthe one of the turn (see /turn/{year}/state), and its \"orders\" are done in their order. An order\nthat the game would not accept refuses all of them, with its position in the message.\n\nA 412 error occurs when the session is archived, and when the schema is not the one of this server.\n",
         "summary": "submit your orders for the turn, as JSON",
         "operationId": "turnOrdersSubmit",
         "parameters": [
@@ -5767,7 +5767,7 @@ func init() {
       ],
       "properties": {
         "engine_message": {
-          "description": "text of the window stars! was showing when it was stopped, if any",
+          "description": "what the game engine said, if anything",
           "type": "string"
         },
         "error": {
@@ -5796,10 +5796,6 @@ func init() {
             "passing",
             "blocking"
           ]
-        },
-        "screenshot": {
-          "description": "screen of stars! when it was stopped, a PNG file encoded in base64",
-          "type": "string"
         }
       },
       "x-go-type": {

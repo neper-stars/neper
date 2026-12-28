@@ -18,25 +18,20 @@ import (
 	"github.com/neper-stars/neper/restapi/operations"
 )
 
-// NewTurnOrdersSubmitHandler creates a new handler for orders as JSON. They are refused unless native is
-// true: stars.exe treats the players without a registration of the game as cheaters.
-func NewTurnOrdersSubmitHandler(files *TurnSubmitHandler, native bool) *TurnOrdersSubmitHandler {
-	return &TurnOrdersSubmitHandler{files: files, native: native}
+// NewTurnOrdersSubmitHandler creates a new handler for orders as JSON
+func NewTurnOrdersSubmitHandler(files *TurnSubmitHandler) *TurnOrdersSubmitHandler {
+	return &TurnOrdersSubmitHandler{files: files}
 }
 
 // TurnOrdersSubmitHandler handles PUT /sessions/{session_id}/turn/{year}/orders
 type TurnOrdersSubmitHandler struct {
-	files  *TurnSubmitHandler
-	native bool
+	files *TurnSubmitHandler
 }
 
 func (h *TurnOrdersSubmitHandler) handle(
 	ctx context.Context, params operations.TurnOrdersSubmitParams, principal *models.Principal,
 ) (*TurnDetails, error) {
 	return h.files.submit(ctx, params.SessionID, params.Year, principal, func(turn *playerTurn) ([]byte, error) {
-		if !h.native {
-			return nil, errs.NewErrPreconditionFailed("this server generates the turns with stars.exe, it needs an order file")
-		}
 		submission, err := readSubmission(params.Submission)
 		if err != nil {
 			return nil, err

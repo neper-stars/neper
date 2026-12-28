@@ -1,10 +1,7 @@
 package tests
 
 import (
-	"bytes"
-	"encoding/base64"
 	"encoding/json"
-	"image/png"
 	"net/http"
 	"os"
 	"testing"
@@ -27,7 +24,6 @@ import (
 func TestTurnFailure(t *testing.T) {
 	log := testutils.GetLogger(t)
 	updater := NewAPITesterConfigUpdater(t, &log, true)
-	updater.WineTimeout = 12
 	tester := NewAPITester(t, updater.UpdateConfig)
 	defer tester.Close()
 	defer tester.SetHeader("Authorization", "")
@@ -119,21 +115,9 @@ func TestTurnFailure(t *testing.T) {
 		assert.Empty(t, attempt.Error)
 		if expected.Result == types.TurnAttemptPassing {
 			assert.Empty(t, attempt.EngineMessage)
-			assert.Empty(t, attempt.Screenshot)
 			continue
 		}
 		assert.Contains(t, attempt.EngineMessage, `game.x1 appears to be corrupt`)
-		if tester.Config.StarsRunner.Native() {
-			assert.Empty(t, attempt.Screenshot, "stars-host has no window")
-			continue
-		}
-		content, err := base64.StdEncoding.DecodeString(attempt.Screenshot)
-		require.NoError(t, err)
-		picture, err := png.Decode(bytes.NewReader(content))
-		require.NoError(t, err)
-		// the middle of the screen is inside the window
-		r, g, b, _ := picture.At(picture.Bounds().Dx()/2, picture.Bounds().Dy()/2-25).RGBA()
-		assert.NotZero(t, r+g+b, "the window of stars! should be visible")
 	}
 
 	// the manager discards the blocking orders, then merry can submit again

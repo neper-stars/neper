@@ -906,13 +906,10 @@ definitions:
         enum: [passing, blocking]
       engine_message:
         type: string
-        description: text of the window stars! was showing when it was stopped, if any
+        description: what the game engine said, if anything
       error:
         type: string
         description: other reason of the failure
-      screenshot:
-        type: string
-        description: screen of stars! when it was stopped, a PNG file encoded in base64
     required:
       - orders
       - result

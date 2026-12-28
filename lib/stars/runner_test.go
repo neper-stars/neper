@@ -2,9 +2,6 @@ package stars
 
 import (
 	"context"
-	"os"
-	"path/filepath"
-	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -42,20 +39,4 @@ func TestRunner(t *testing.T) {
 	require.NoError(t, err)
 	// 3 players: 2 human + 1 bot, all get turn files
 	require.Equal(t, 3, len(gameFiles.Turns))
-}
-
-// Without this setting wine waits 2 seconds after each turn.
-func TestRunnerIgnoresTheWindowManager(t *testing.T) {
-	log := testutils.GetLogger(t)
-	runner := GetTestStarsRunner(t, &log)
-	if runner.Native() {
-		t.Skip("stars-host does not need wine")
-	}
-
-	registry, err := os.ReadFile(filepath.Join(runner.Prefix().Path(), "user.reg"))
-	require.NoError(t, err)
-	_, section, found := strings.Cut(string(registry), `[Software\\Wine\\AppDefaults\\winevdm.exe\\X11 Driver]`)
-	require.True(t, found)
-	section, _, _ = strings.Cut(section, "\n[")
-	require.Contains(t, section, `"Managed"="N"`)
 }

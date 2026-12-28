@@ -162,7 +162,7 @@ func (h *GameCreateHandler) handle(
 
 	// Phase 2: Generate the game (this can take time)
 	// If this fails, we need to revert the state to "pending"
-	gameInput := stars.NewGameInput(h.log, sessionID, sessionDB.Name, *ruleset, sessionPlayerRaces)
+	gameInput := stars.NewGameInput(h.log, sessionDB.Name, *ruleset, sessionPlayerRaces)
 	gameFiles, err := h.runner.NewGame(ctx, h.log, sessionID, gameInput, sessionPlayerRaces, races)
 	if err != nil {
 		h.log.Err(err).Msg("failed to create new game")
