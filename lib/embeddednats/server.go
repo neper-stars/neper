@@ -34,6 +34,8 @@ func NewEmbeddedServer(nKey string) *EmbeddedNats {
 		// Our application handles signals and calls Shutdown() explicitly.
 		// See: https://github.com/nats-io/nats-server/issues/5922
 		NoSigs: true,
+		// Only this process uses it, with InProcessConn: nobody else can reach it
+		DontListen: true,
 	}
 	ns, err := server.NewServer(opts)
 	if err != nil {
@@ -61,7 +63,7 @@ func (en *EmbeddedNats) Shutdown() {
 	en.ns.WaitForShutdown()
 }
 
-// InProcessConn is use for testing purposes to get the nats server conn directly
+// InProcessConn connects a client of this process, without the network
 func (en *EmbeddedNats) InProcessConn() (net.Conn, error) {
 	return en.ns.InProcessConn()
 }

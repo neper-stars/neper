@@ -56,7 +56,7 @@ neper serve --scheme=http --nkey=SUAKNUB2...SYMKOA
 Note: This is the private key for the client to be able to connect to
 the Nats server. By default, a NATS server is started in the same process.
 This server will derive the public key from the given private key,
-and you have nothing else to do.
+and you have nothing else to do. It cannot be reached from outside of this process.
 
 ## External NATS server
 

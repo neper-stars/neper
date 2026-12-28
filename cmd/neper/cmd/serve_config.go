@@ -191,7 +191,7 @@ func setupServeConfig(config *restapi.Config) error {
 
 	connHandlers := embeddednats.NewConnHandlers(&config.Log)
 
-	cOpts := nats.Options{
+	clientOptions := nats.Options{
 		Url:            config.NatsClientOptions.Url,
 		AllowReconnect: false, // TODO: understand how to make this work... setting yes here no connection goes up...
 		MaxReconnect:   60,
@@ -206,9 +206,13 @@ func setupServeConfig(config *restapi.Config) error {
 		RetryOnFailedConnect: true,
 	}
 
+	if config.NatsServer != nil {
+		clientOptions.InProcessServer = config.NatsServer
+	}
+
 	// connect the client
 	config.Log.Info().Msg("starting the NATS client")
-	nc, err := cOpts.Connect()
+	nc, err := clientOptions.Connect()
 	if err != nil {
 		return err
 	}
