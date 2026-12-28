@@ -37,6 +37,9 @@ services:
       NEPER_SERVE_STARS_SAVE_DIR: "~/saves"
       NEPER_SERVE_WINE_PREFIX: "~/wine"
       NEPER_SERVE_WINE_COMMANDS_TIMEOUT: "20"
+      # enable this to make the games with stars-host, included in this image, instead of stars.exe and wine.
+      # The game client at /play/ needs it to submit orders.
+      # NEPER_SERVE_STARS_HOST: "/usr/local/bin/stars-host"
       # use your own NKey here, see command: generate-nkey in docker-compose.yml
       NEPER_SERVE_NATS_CLIENT_NKEY:
       # use your own token secret here, see command: generate-token-secret in docker-compose.yml
