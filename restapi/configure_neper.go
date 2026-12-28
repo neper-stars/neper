@@ -159,7 +159,7 @@ func ConfigureAPI(api *operations.NeperAPI, server *orusapi.Server, config Confi
 
 	// Authenticate
 	api.AuthenticateHandler = handlers.NewAuthenticateHandler(config.DB, config.Authenticator)
-	api.RefreshTokenHandler = handlers.NewRefreshTokenHandler(&config.Log, config.DB, config.Authenticator)
+	api.RefreshTokenHandler = handlers.NewRefreshTokenHandler(config.Authenticator)
 
 	// Registration (public endpoint - no auth required)
 	api.RegisterHandler = handlers.NewRegisterHandler(&config.Log, config.DB, config.RegistrationOptions, config.RegistrationLimiter, config.NotifyService)
@@ -248,7 +248,7 @@ func ConfigureAPI(api *operations.NeperAPI, server *orusapi.Server, config Confi
 	api.UserinfoHandler = handlers.NewUserinfoHandler(config.DB)
 
 	// Notifications (WebSocket)
-	api.NotificationsHandler = handlers.NewNotificationsHandler(&config.Log, config.DB, config.NatsClientConn)
+	api.NotificationsHandler = handlers.NewNotificationsHandler(&config.Log, config.DB, config.NatsClientConn, config.Authenticator)
 
 	// Downloads
 	api.DownloadStarsExeHandler = handlers.NewDownloadStarsExeHandler(&config.Log)

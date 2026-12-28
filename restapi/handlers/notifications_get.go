@@ -10,17 +10,19 @@ import (
 	"github.com/nats-io/nats.go"
 	"github.com/rs/zerolog"
 
+	"github.com/neper-stars/neper/auth"
 	"github.com/neper-stars/neper/models"
 	"github.com/neper-stars/neper/restapi/operations"
 )
 
 // NewNotificationsHandler creates a new notifications handler
-func NewNotificationsHandler(log *zerolog.Logger, db *sqlx.DB, natsConn *nats.Conn) *NotificationsHandler {
+func NewNotificationsHandler(log *zerolog.Logger, db *sqlx.DB, natsConn *nats.Conn, auth *auth.Auth) *NotificationsHandler {
 	configuredLogger := log.With().Str("handler", "NotificationsHandler").Logger()
 	return &NotificationsHandler{
 		db:       db,
 		log:      &configuredLogger,
 		natsConn: natsConn,
+		auth:     auth,
 	}
 }
 
@@ -29,6 +31,7 @@ type NotificationsHandler struct {
 	db       *sqlx.DB
 	log      *zerolog.Logger
 	natsConn *nats.Conn
+	auth     *auth.Auth
 }
 
 // Handle handles the request
@@ -49,6 +52,7 @@ func (h *NotificationsHandler) Handle(
 		params.HTTPRequest,
 		h.db,
 		h.natsConn,
+		h.auth,
 		principal,
 	)
 	if err != nil {

@@ -17,6 +17,7 @@ import (
 	"github.com/zenazn/goji/web/mutil"
 	"orus.io/orus-io/go-orusapi/database"
 
+	"github.com/neper-stars/neper/auth"
 	"github.com/neper-stars/neper/lib/notify"
 	"github.com/neper-stars/neper/models"
 )
@@ -43,6 +44,7 @@ func NewNotificationsResponder(
 	req *http.Request,
 	db *sqlx.DB,
 	natsConn *nats.Conn,
+	auth *auth.Auth,
 	principal *models.Principal,
 ) (*NotificationsResponder, error) {
 	ctx := req.Context()
@@ -60,6 +62,7 @@ func NewNotificationsResponder(
 		natsSub:    sub,
 		changeChan: changeChan,
 		logger:     logger,
+		auth:       auth,
 		principal:  principal,
 	}, nil
 }
@@ -71,6 +74,7 @@ type NotificationsResponder struct {
 	natsSub    *nats.Subscription
 	changeChan chan *nats.Msg
 	logger     *zerolog.Logger
+	auth       *auth.Auth
 	principal  *models.Principal
 }
 
@@ -123,6 +127,9 @@ func (r *NotificationsResponder) WriteResponse(rw http.ResponseWriter, producer 
 		case <-ctx.Done():
 			return
 		case <-pingTicker.C:
+			if !r.stillSignedIn(ctx) {
+				return
+			}
 			_ = c.SetWriteDeadline(time.Now().Add(notifyWriteWait))
 			if err := c.WriteMessage(websocket.PingMessage, nil); err != nil {
 				r.logger.Err(err).Msg("failed to send a ping to the ws client")
@@ -161,6 +168,20 @@ func (r *NotificationsResponder) WriteResponse(rw http.ResponseWriter, producer 
 				Msg("sent resource change notification")
 		}
 	}
+}
+
+// stillSignedIn reads the rights of the user again: a connection lasts much longer than a token
+func (r *NotificationsResponder) stillSignedIn(ctx context.Context) bool {
+	principal, err := r.auth.Renew(ctx, r.principal)
+	switch {
+	case errors.Is(err, auth.ErrInvalidCredentials):
+		return false
+	case err != nil:
+		r.logger.Err(err).Msg("failed to read the rights of a user again")
+	default:
+		r.principal = principal
+	}
+	return true
 }
 
 // handleIncoming reads from the WebSocket to detect client disconnect

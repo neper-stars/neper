@@ -32,7 +32,7 @@ func TestRefreshHandler(t *testing.T) {
 		log,
 	)
 	defer authSource.Close()
-	handler := NewRefreshTokenHandler(&log, testdb.DB, authSource)
+	handler := NewRefreshTokenHandler(authSource)
 
 	syncWorker, err := sync.NewWorker(testdb.DB, log)
 	require.NoError(t, err)
@@ -40,12 +40,9 @@ func TestRefreshHandler(t *testing.T) {
 	// gollum is not active
 	fixtures.LoadFixtureFile(t, syncWorker, "fixtures/gollum_nosession.json")
 
-	token, err := handler.handle(ctx, &models.Principal{
-		StandardClaims: jwt.StandardClaims{
-			Subject:   "merryID",
-			ExpiresAt: time.Now().Add(time.Minute).Unix(),
-		},
-	})
+	merry, err := authSource.Authenticate(ctx, &models.Credentials{Nickname: "Merry", Apikey: "apikeyMerry"})
+	require.NoError(t, err)
+	token, err := handler.handle(ctx, merry)
 
 	// all should work for merry
 	require.NoError(t, err)

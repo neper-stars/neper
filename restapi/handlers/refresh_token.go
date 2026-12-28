@@ -5,8 +5,6 @@ import (
 	"errors"
 
 	"github.com/go-openapi/runtime/middleware"
-	"github.com/jmoiron/sqlx"
-	"github.com/rs/zerolog"
 
 	"github.com/neper-stars/neper/auth"
 	"github.com/neper-stars/neper/models"
@@ -14,32 +12,23 @@ import (
 )
 
 // NewRefreshTokenHandler ...
-func NewRefreshTokenHandler(log *zerolog.Logger, db *sqlx.DB, auth *auth.Auth) *RefreshToken {
-	return &RefreshToken{log, db, auth}
+func NewRefreshTokenHandler(auth *auth.Auth) *RefreshToken {
+	return &RefreshToken{auth}
 }
 
 // RefreshToken handles /auth/renew_token
 type RefreshToken struct {
-	log  *zerolog.Logger
-	db   *sqlx.DB
 	auth *auth.Auth
 }
 
 func (h *RefreshToken) handle(
 	ctx context.Context, principal *models.Principal,
 ) (string, error) {
-	// TODO Query the db and check it the profile is still valid (ie has an api key set),
-	// is still connected to the account, and the account is still active
-
-	valid, err := VerifUserIsValid(ctx, h.db, h.log, principal)
+	now, err := h.auth.Renew(ctx, principal)
 	if err != nil {
 		return "", err
 	}
-	if !valid {
-		return "", auth.ErrInvalidCredentials
-	}
-
-	return h.auth.MakeToken(*principal)
+	return h.auth.MakeToken(*now)
 }
 
 // Handle handles the request

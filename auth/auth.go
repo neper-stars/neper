@@ -2,7 +2,9 @@ package auth
 
 import (
 	"context"
+	"crypto/hmac"
 	"crypto/rand"
+	"crypto/sha256"
 	"database/sql"
 	"encoding/hex"
 	"errors"
@@ -202,10 +204,6 @@ func (auth *Auth) addToCache(token string, principal *models.Principal) {
 	}
 }
 
-type authDBResult struct {
-	models.UserProfileDB
-}
-
 func (auth *Auth) BasicAuth(
 	ctx context.Context, username, password string,
 ) (*models.Principal, error) {
@@ -230,11 +228,33 @@ func (auth *Auth) Authenticate(
 	if credentials == nil || credentials.Apikey == "" || credentials.Nickname == "" || credentials.Nickname == neper.SystemUserNickName {
 		return nil, ErrInvalidCredentials
 	}
+	return auth.principal(ctx, log, sq.Eq{
+		models.UserProfileDBAPIKeyColumn:   credentials.Apikey,
+		models.UserProfileDBNicknameColumn: credentials.Nickname,
+	})
+}
+
+// Renew gives the rights that a user has now. It returns ErrInvalidCredentials when they must sign in again: the API key
+// changed, or the account is not active any more.
+func (auth *Auth) Renew(ctx context.Context, principal *models.Principal) (*models.Principal, error) {
+	now, err := auth.principal(ctx, zerolog.Ctx(ctx), sq.Eq{models.UserProfileDBIDColumn: principal.Subject})
+	if err != nil {
+		return nil, err
+	}
+	if !hmac.Equal([]byte(now.KeyPrint), []byte(principal.KeyPrint)) {
+		return nil, ErrInvalidCredentials
+	}
+	return now, nil
+}
+
+// principal reads a user who can sign in
+func (auth *Auth) principal(ctx context.Context, log *zerolog.Logger, who sq.Eq) (*models.Principal, error) {
 	query := database.SQ.
 		Select().
 		Columns(
 			models.UserProfileDBIDColumn,
 			models.UserProfileDBNicknameColumn,
+			models.UserProfileDBAPIKeyColumn,
 			models.UserProfileDBIsManagerColumn,
 			models.UserProfileDBStateColumn,
 		).
@@ -243,14 +263,14 @@ func (auth *Auth) Authenticate(
 			sq.And{
 				// Only inactive users cannot authenticate
 				sq.NotEq{models.UserProfileDBStateColumn: models.UserProfileStateInactive},
-				sq.Eq{models.UserProfileDBAPIKeyColumn: credentials.Apikey},
-				sq.Eq{models.UserProfileDBNicknameColumn: credentials.Nickname},
+				sq.NotEq{models.UserProfileDBAPIKeyColumn: ""},
+				who,
 			},
 		)
 
-	var authRes authDBResult
+	var user models.UserProfileDB
 	queryLog := logs.WithoutQueries(*log)
-	if err := database.GetContext(ctx, auth.db, &authRes, query, &queryLog); err != nil {
+	if err := database.GetContext(ctx, auth.db, &user, query, &queryLog); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			log.Debug().Msg("auth: no matching profile")
 			return nil, ErrInvalidCredentials
@@ -259,13 +279,21 @@ func (auth *Auth) Authenticate(
 	}
 	return &models.Principal{
 		StandardClaims: jwt.StandardClaims{
-			Subject:   authRes.ID,
+			Subject:   user.ID,
 			ExpiresAt: 0,
 		},
-		IsGlobalManager: authRes.IsManager,
-		IsPending:       authRes.State == models.UserProfileStatePending,
-		NickName:        authRes.Nickname,
+		IsGlobalManager: user.IsManager,
+		IsPending:       user.State == models.UserProfileStatePending,
+		NickName:        user.Nickname,
+		KeyPrint:        auth.keyPrint(user.APIKey),
 	}, nil
+}
+
+// keyPrint identifies an API key in a token, that anyone can read, without giving it
+func (auth *Auth) keyPrint(apiKey string) string {
+	mac := hmac.New(sha256.New, auth.secret)
+	_, _ = mac.Write([]byte("api key:" + apiKey)) // never fails. The prefix makes it differ from a signature of a token
+	return hex.EncodeToString(mac.Sum(nil))
 }
 
 var setJWTNowMutex sync.Mutex

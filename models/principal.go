@@ -12,6 +12,8 @@ type Principal struct {
 	IsGlobalManager bool
 	IsPending       bool
 	NickName        string
+	// KeyPrint tells if the user still has the API key they signed in with
+	KeyPrint string
 }
 
 // MarshalZerologObject implements the zerolog.LogObjectMarshaler interface
