@@ -353,6 +353,7 @@ func setupGlobalMiddleware(config Config) func(handler http.Handler) http.Handle
 		hlog.RefererHandler("referer"),
 		hlog.RequestIDHandler("req_id", "Request-Id"),
 		orusapi.CatchPanics,
+		LimitBodies,
 	}
 
 	stack := alice.New(logStack...)

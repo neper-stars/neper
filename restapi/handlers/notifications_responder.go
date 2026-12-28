@@ -31,6 +31,9 @@ const (
 
 	// Send pings to peer with this period. Must be less than pongWait.
 	notifyPingPeriod = 30 * time.Second
+
+	// Clients have nothing to say here
+	notifyReadLimit = 4096
 )
 
 // NotificationsProtocol is what browsers ask for: see webSocketAuthorization
@@ -108,6 +111,8 @@ func (r *NotificationsResponder) WriteResponse(rw http.ResponseWriter, producer 
 
 	ctx, ctxCancel := context.WithCancel(ctx)
 	defer ctxCancel()
+
+	c.SetReadLimit(notifyReadLimit)
 
 	// Set up pong handler to extend read deadline when pong is received
 	_ = c.SetReadDeadline(time.Now().Add(notifyPongWait))
