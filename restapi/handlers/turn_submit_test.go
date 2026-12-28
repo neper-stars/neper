@@ -74,6 +74,16 @@ func TestWantsWebSocket(t *testing.T) {
 			true,
 		},
 		{
+			"needs-firefox",
+			http.Request{
+				Header: http.Header{
+					"Connection": []string{"keep-alive, Upgrade"},
+					"Upgrade":    []string{"websocket"},
+				},
+			},
+			true,
+		},
+		{
 			"noneed",
 			http.Request{
 				Header: http.Header{},

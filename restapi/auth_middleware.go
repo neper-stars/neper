@@ -7,11 +7,13 @@ import (
 	"regexp"
 	"strings"
 
+	"github.com/gorilla/websocket"
 	"github.com/rs/zerolog"
 	"github.com/rs/zerolog/log"
 
 	"github.com/neper-stars/neper/auth"
 	"github.com/neper-stars/neper/models"
+	"github.com/neper-stars/neper/restapi/handlers"
 	"github.com/neper-stars/neper/webclient"
 )
 
@@ -53,6 +55,11 @@ var (
 	}
 )
 
+const (
+	notificationsPath = "/api/v1/notifications"
+	bearerProtocol    = handlers.NotificationsProtocol + ".bearer."
+)
+
 type ContextIdentityType int
 
 const ContextIdentity ContextIdentityType = iota
@@ -82,11 +89,28 @@ func matchBasicAuthAccess(path string) bool {
 	return false
 }
 
+// webSocketAuthorization gives the token of a browser. A page cannot set the header Authorization of a WebSocket, only
+// ask for protocols, so it asks for "neper" and "neper.bearer.TOKEN". The answer is always "neper".
+func webSocketAuthorization(r *http.Request) string {
+	for _, protocol := range websocket.Subprotocols(r) {
+		if token, ok := strings.CutPrefix(protocol, bearerProtocol); ok {
+			return "Bearer " + token
+		}
+	}
+	return ""
+}
+
 // AuthMiddleware authenticates the user
 func AuthMiddleware(config AuthMiddlewareConfig) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(rw http.ResponseWriter, r *http.Request) {
 			authHeader := r.Header.Get("Authorization")
+			if authHeader == "" && r.URL.Path == notificationsPath {
+				authHeader = webSocketAuthorization(r)
+				if authHeader != "" {
+					r.Header.Set("Authorization", authHeader) // the API reads it again
+				}
+			}
 
 			if matchBasicAuthAccess(r.URL.Path) {
 				if strings.HasPrefix(authHeader, "Basic ") {

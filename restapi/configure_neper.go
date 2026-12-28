@@ -278,6 +278,8 @@ func withClient(client, api http.Handler) http.Handler {
 	states := gzhttp.GzipHandler(api)
 	return http.HandlerFunc(func(rw http.ResponseWriter, r *http.Request) {
 		switch {
+		case r.URL.Path == "/" && (r.Method == http.MethodGet || r.Method == http.MethodHead):
+			http.Redirect(rw, r, webclient.LobbyPath, http.StatusFound)
 		case strings.HasPrefix(r.URL.Path, webclient.Path):
 			client.ServeHTTP(rw, r)
 		case strings.HasSuffix(r.URL.Path, "/state"):

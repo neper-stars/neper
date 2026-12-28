@@ -32,7 +32,11 @@ const (
 	notifyPingPeriod = 30 * time.Second
 )
 
-var upgrader = websocket.Upgrader{} // Use default options
+// NotificationsProtocol is what browsers ask for: see webSocketAuthorization
+const NotificationsProtocol = "neper"
+
+// upgrader refuses the pages of other sites: that is its default
+var upgrader = websocket.Upgrader{Subprotocols: []string{NotificationsProtocol}}
 
 // NewNotificationsResponder creates a responder that upgrades to WebSocket and streams notifications
 func NewNotificationsResponder(

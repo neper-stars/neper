@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/go-openapi/runtime/middleware"
+	"github.com/gorilla/websocket"
 	"github.com/jmoiron/sqlx"
 	"github.com/nats-io/nats.go"
 	"github.com/rs/zerolog"
@@ -63,6 +64,11 @@ func strPtr(s string) *string {
 }
 
 func wantsWebSocket(r *http.Request) bool {
+	// This understands several values in a header: Firefox sends "Connection: keep-alive, Upgrade"
+	if websocket.IsWebSocketUpgrade(r) {
+		return true
+	}
+
 	var connection string
 	var upgrade string
 

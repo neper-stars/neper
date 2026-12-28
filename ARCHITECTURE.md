@@ -117,6 +117,11 @@ Tests use `stars-host` when `STARS_HOST` is set. The ones that need it are skipp
 
 The package `webclient` serves stars-modernclient at `/play/?session=ID`, from the files that
 `mise run fetch-client` copies in `webclient/dist` before a build. Without them, `/play/` answers 404.
+
+`/play/lobby/` is everything around the turns: account, sessions, races, managing. `/` leads there. Other sites cannot show
+it in a frame. A browser cannot send the header `Authorization` with a WebSocket, so for `/v1/notifications` it gives
+its token as a protocol: `new WebSocket(url, ["neper", "neper.bearer." + token])`. Pages of other sites are refused, by
+comparing the headers `Origin` and `Host`: a reverse proxy must keep `Host`.
 These pages are public and hold no data. They get a token from the window that shows them (Astrum),
 for each call to the API.
 

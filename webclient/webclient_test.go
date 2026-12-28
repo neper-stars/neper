@@ -16,6 +16,8 @@ func TestHandler(t *testing.T) {
 		"index.html":  {Data: []byte("<!DOCTYPE html>")},
 		"js/play.js":  {Data: []byte(script)},
 		"engine.wasm": {Data: []byte("wasm")},
+
+		"lobby/index.html": {Data: []byte("<!DOCTYPE html><title>lobby</title>")},
 	})
 	require.NoError(t, err)
 	get := func(path string, headers ...string) *httptest.ResponseRecorder {
@@ -33,6 +35,14 @@ func TestHandler(t *testing.T) {
 	require.Equal(t, "<!DOCTYPE html>", page.Body.String())
 	require.Contains(t, page.Header().Get("Content-Type"), "text/html")
 	require.NotEmpty(t, page.Header().Get("Content-Security-Policy"))
+
+	require.NotContains(t, page.Header().Get("Content-Security-Policy"), "frame-ancestors", "astrum shows it in a frame")
+
+	lobby := get("/play/lobby/")
+	require.Equal(t, http.StatusOK, lobby.Code)
+	require.Contains(t, lobby.Body.String(), "lobby")
+	require.Contains(t, lobby.Header().Get("Content-Security-Policy"), "frame-ancestors 'self'")
+	require.Equal(t, "/play/lobby/", get("/play/lobby").Header().Get("Location"))
 
 	plain := get("/play/js/play.js")
 	require.Equal(t, script, plain.Body.String())
