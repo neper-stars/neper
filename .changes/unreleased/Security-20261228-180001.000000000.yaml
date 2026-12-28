@@ -1,0 +1,3 @@
+kind: Security
+body: a manager of a session could change the places of its players in all their other sessions, even while they were playing, and players then got the turns of others
+time: 2026-12-28T18:00:01.000000000+01:00

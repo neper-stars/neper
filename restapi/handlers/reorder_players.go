@@ -6,7 +6,6 @@ import (
 	"errors"
 	"net/http"
 
-	sq "github.com/Masterminds/squirrel"
 	"github.com/go-openapi/runtime/middleware"
 	"github.com/jmoiron/sqlx"
 	"github.com/rs/zerolog"
@@ -55,20 +54,30 @@ func (h *ReorderPlayersHandler) handle(
 	defer tx.RollbackIfOpened(log)
 	sqlH := database.NewSQLHelper(ctx, tx, log)
 
-	for _, player := range players {
-		updateBuilder := sq.
-			Update(models.SessionPlayerRaceDBTable).
-			Set(models.SessionPlayerRaceDBPlayerOrderColumn, player.PlayerOrder).
-			Where(sq.Eq{models.SessionPlayerRaceDBUserProfileIDColumn: player.UserProfileID})
-
-		_, err = sqlH.Exec(updateBuilder)
-		if err != nil {
-			h.log.Err(err).
-				Str("playerID", player.UserProfileID).
-				Int64("order", player.PlayerOrder).
-				Msg("failed to execute reorder for player")
-			return nil, err
+	// Lock the session, so that its game cannot start with the old order
+	var sessionDB models.SessionDB
+	if err := sqlH.GetByPKeyForUpdate(&sessionDB, params.SessionID); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil, errs.NewErrSessionNotFound("session not found: " + params.SessionID)
 		}
+		return nil, err
+	}
+	// The order gives each player their turns: it cannot change once the game exists
+	if sessionDB.State != models.SessionStatePending {
+		return nil, errs.NewErrInvalidSomething("the players can only be reordered before the game starts")
+	}
+
+	sessionPlayerRaces, err := sessionDB.SessionPlayerRaces(&sqlH)
+	if err != nil {
+		return nil, err
+	}
+	reordered, err := placePlayers(sessionPlayerRaces, players)
+	if err != nil {
+		return nil, err
+	}
+	if _, err := NormalizePlayerOrders(&sqlH, params.SessionID, reordered); err != nil {
+		h.log.Err(err).Str("sessionID", params.SessionID).Msg("failed to reorder the players")
+		return nil, err
 	}
 	if err := tx.Commit(); err != nil {
 		return nil, err
@@ -80,6 +89,32 @@ func (h *ReorderPlayersHandler) handle(
 	}
 
 	return params.Players, nil
+}
+
+// placePlayers returns the players of a session in the requested order, which must have
+// all of them and nobody else. All bots have the same user, so the request cannot tell
+// them apart: they keep their order among them.
+func placePlayers(current []models.SessionPlayerRace, requested []*models.PlayerOrder) ([]models.SessionPlayerRace, error) {
+	if len(requested) != len(current) {
+		return nil, errs.NewErrInvalidSomething("the order must have all the players of the session")
+	}
+	byUser := make(map[string][]models.SessionPlayerRace)
+	for _, player := range current {
+		byUser[player.UserProfileID] = append(byUser[player.UserProfileID], player)
+	}
+	users := make([]string, len(requested))
+	for _, player := range requested {
+		users[player.PlayerOrder] = player.UserProfileID
+	}
+	placed := make([]models.SessionPlayerRace, 0, len(users))
+	for _, user := range users {
+		if len(byUser[user]) == 0 {
+			return nil, errs.NewErrInvalidSomething("the order must have each player of the session once")
+		}
+		placed = append(placed, byUser[user][0])
+		byUser[user] = byUser[user][1:]
+	}
+	return placed, nil
 }
 
 // Handle handles the request

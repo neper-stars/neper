@@ -393,6 +393,9 @@ func ValidatePlayerOrder(players []*models.PlayerOrder) error {
 	// Create a set of orders to check for duplicates and gaps
 	orders := make(map[int64]bool)
 	for _, player := range players {
+		if player == nil {
+			return errs.NewErrInvalidSomething("empty player order")
+		}
 		if player.PlayerOrder < 0 {
 			return errs.NewErrInvalidSomething("player order must be non-negative")
 		}
