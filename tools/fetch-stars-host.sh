@@ -16,5 +16,5 @@ if ! echo "$sha256  $archive" | sha256sum --check --status 2>/dev/null; then
 		"https://github.com/sirgwain/stars/releases/download/$version/stars-host-linux-x64.tar.gz"
 	echo "$sha256  $archive" | sha256sum --check --quiet
 fi
-tar -xzf "$archive" -C "$directory" stars-host
+tar --no-same-owner -xzf "$archive" -C "$directory" stars-host
 "$directory/stars-host" --version
