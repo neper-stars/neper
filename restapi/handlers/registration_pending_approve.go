@@ -75,11 +75,11 @@ func (h *PendingRegistrationApproveHandler) handle(
 	}
 
 	// Try to assign a serial key (non-fatal if it fails)
-	serialKey, err := serial.AssignKeyToUserTx(ctx, tx.Tx, params.UserProfileID)
+	_, err = serial.AssignKeyToUserTx(ctx, tx.Tx, params.UserProfileID)
 	if err != nil {
 		log.Warn().Err(err).Str("user_id", params.UserProfileID).Msg("failed to assign serial key during approval")
 	} else {
-		log.Info().Str("user_id", params.UserProfileID).Str("serial_key", serialKey).Msg("assigned serial key during approval")
+		log.Info().Str("user_id", params.UserProfileID).Msg("assigned serial key during approval")
 	}
 
 	if err := tx.Commit(); err != nil {

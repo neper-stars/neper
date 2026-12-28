@@ -71,7 +71,7 @@ func (h *Userinfo) handle(
 			if err := tx.Commit(); err != nil {
 				log.Warn().Err(err).Str("user_id", principal.Subject).Msg("failed to commit serial key assignment")
 			} else {
-				log.Info().Str("user_id", principal.Subject).Str("serial_key", serialKey).Msg("auto-assigned serial key to user")
+				log.Info().Str("user_id", principal.Subject).Msg("auto-assigned serial key to user")
 				result.SerialKey = serialKey
 			}
 		}

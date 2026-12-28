@@ -71,11 +71,11 @@ func (h *UserProfileCreateHandler) handle(
 
 	// Assign a serial key to the new user within the same transaction
 	// This is non-fatal - if it fails, the user can still be created
-	serialKey, err := serial.AssignKeyToUserTx(ctx, tx.Tx, userProfileDB.ID)
+	_, err = serial.AssignKeyToUserTx(ctx, tx.Tx, userProfileDB.ID)
 	if err != nil {
 		log.Warn().Err(err).Str("user_id", userProfileDB.ID).Msg("failed to assign serial key to new user")
 	} else {
-		log.Info().Str("user_id", userProfileDB.ID).Str("serial_key", serialKey).Msg("assigned serial key to new user")
+		log.Info().Str("user_id", userProfileDB.ID).Msg("assigned serial key to new user")
 	}
 
 	if err := tx.Commit(); err != nil {

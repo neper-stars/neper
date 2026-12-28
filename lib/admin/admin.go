@@ -108,7 +108,7 @@ func EnsureAdminUser(ctx context.Context, db *sqlx.DB, log *zerolog.Logger, opts
 		Str("username", opts.AdminUsername).
 		Str("id", userID.String()).
 		Str("email", email).
-		Str("serial_key", serialKey).
+		Bool("has_serial_key", serialKey != "").
 		Msg("admin user created successfully")
 
 	return apiKey, nil

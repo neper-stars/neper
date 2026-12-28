@@ -109,7 +109,7 @@ func (cmd *CreateUserCmd) Execute([]string) error {
 		Str("username", cmd.Args.Username).
 		Str("id", userID.String()).
 		Bool("is_manager", cmd.IsManager).
-		Str("serial_key", serialKey).
+		Bool("has_serial_key", serialKey != "").
 		Msg("user created successfully")
 
 	fmt.Println("API Key:", apiKeyHex)
