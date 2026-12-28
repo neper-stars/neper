@@ -252,6 +252,18 @@ func (tester *APITester) ResetDB(configUpdate ...RestAPIConfigUpdate) {
 	tester.capi = configuredAPI
 }
 
+// SignIn makes the next requests those of this user, and returns their token
+func (tester *APITester) SignIn(nickname, apikey string) string {
+	tester.t.Helper()
+	tester.SetHeader("Authorization", "")
+	var token string
+	require.Equal(tester.t, http.StatusOK, tester.MustPostJSON("/api/v1/auth/authenticate", JSONObj{
+		"nickname": nickname, "apikey": apikey,
+	}, &token))
+	tester.SetHeader("Authorization", "Bearer "+token)
+	return token
+}
+
 // SetNow changes the 'now' time
 func (tester *APITester) SetNow(t time.Time) func() {
 	save := tester.now

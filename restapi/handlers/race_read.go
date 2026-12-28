@@ -37,7 +37,6 @@ func (h *RaceReadHandler) handle(
 		return nil, errs.ErrForbidden
 	}
 
-	raceID := params.RaceID
 	log := *zerolog.Ctx(ctx)
 	tx, err := database.Begin(ctx, h.db)
 	if err != nil {
@@ -46,14 +45,24 @@ func (h *RaceReadHandler) handle(
 	defer tx.RollbackIfOpened(log)
 	sqlH := database.NewSQLHelper(ctx, tx, log)
 
-	var raceDB models.RaceDB
-	if err := sqlH.GetByPKey(&raceDB, raceID); err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
-			return nil, errs.NewErrRaceNotFound("race not found with ID: " + raceID)
-		}
+	raceDB, err := raceOf(sqlH, params.UserProfileID, params.RaceID)
+	if err != nil {
 		return nil, err
 	}
 	return &raceDB.Race, nil
+}
+
+// raceOf reads a race of a user. The race of someone else is not found, as if it did not exist.
+func raceOf(sqlH database.SQLHelper, userProfileID, raceID string) (*models.RaceDB, error) {
+	var raceDB models.RaceDB
+	err := sqlH.GetByPKey(&raceDB, raceID)
+	if errors.Is(err, sql.ErrNoRows) || (err == nil && raceDB.UserID != userProfileID) {
+		return nil, errs.NewErrRaceNotFound("race not found with ID: " + raceID)
+	}
+	if err != nil {
+		return nil, err
+	}
+	return &raceDB, nil
 }
 
 // Handle handles the request

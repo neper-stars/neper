@@ -13,6 +13,7 @@ import (
 
 	errs "github.com/neper-stars/neper/lib/errors"
 	"github.com/neper-stars/neper/lib/notify"
+	"github.com/neper-stars/neper/lib/race"
 	"github.com/neper-stars/neper/models"
 	"github.com/neper-stars/neper/restapi/operations"
 )
@@ -40,6 +41,10 @@ func (h *RaceDeleteHandler) handle(
 	}
 
 	raceID := params.RaceID
+	if race.IsValidBotRaceID(raceID) {
+		// No game could have this bot any more
+		return errs.ErrForbidden
+	}
 	log := *zerolog.Ctx(ctx)
 	tx, err := database.Begin(ctx, h.db)
 	if err != nil {
@@ -47,6 +52,10 @@ func (h *RaceDeleteHandler) handle(
 	}
 	defer tx.RollbackIfOpened(log)
 	sqlH := database.NewSQLHelper(ctx, tx, log)
+
+	if _, err := raceOf(sqlH, params.UserProfileID, raceID); err != nil {
+		return err
+	}
 
 	// Check if race is used in any session
 	countQuery := database.SQ.Select(Count("*")).
