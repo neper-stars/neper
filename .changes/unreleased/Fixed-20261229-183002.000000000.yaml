@@ -1,3 +1,0 @@
-kind: Fixed
-body: 'a turn could wait forever when a manager gave a player to an AI at the moment the last orders arrived'
-time: 2026-12-29T18:30:02.000000000+01:00

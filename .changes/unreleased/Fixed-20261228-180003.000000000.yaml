@@ -1,3 +1,0 @@
-kind: Fixed
-body: a game did not start when a bot was added before the human players. The first human player now takes the first place
-time: 2026-12-28T18:00:03.000000000+01:00

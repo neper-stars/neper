@@ -1,3 +1,0 @@
-kind: Security
-body: 'the limit on registrations could be avoided with a false X-Forwarded-For header. Only the proxies of --trusted-networks (SERVE_TRUSTED_NETWORKS) are believed, by default those of private networks. The logs show the address of the client, not of the proxy'
-time: 2026-12-29T18:20:01.000000000+01:00
