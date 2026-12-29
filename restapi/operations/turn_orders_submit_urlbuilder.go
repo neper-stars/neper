@@ -19,6 +19,8 @@ type TurnOrdersSubmitURL struct {
 	SessionID string
 	Year      int64
 
+	Replace *bool
+
 	_basePath string
 	// avoid unkeyed usage
 	_ struct{}
@@ -64,6 +66,18 @@ func (o *TurnOrdersSubmitURL) Build() (*url.URL, error) {
 		_basePath = "/api"
 	}
 	_result.Path = golangswaggerpaths.Join(_basePath, _path)
+
+	qs := make(url.Values)
+
+	var replaceQ string
+	if o.Replace != nil {
+		replaceQ = swag.FormatBool(*o.Replace)
+	}
+	if replaceQ != "" {
+		qs.Set("replace", replaceQ)
+	}
+
+	_result.RawQuery = qs.Encode()
 
 	return &_result, nil
 }

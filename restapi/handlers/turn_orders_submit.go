@@ -31,7 +31,7 @@ type TurnOrdersSubmitHandler struct {
 func (h *TurnOrdersSubmitHandler) handle(
 	ctx context.Context, params operations.TurnOrdersSubmitParams, principal *models.Principal,
 ) (*TurnDetails, error) {
-	return h.files.submit(ctx, params.SessionID, params.Year, principal, func(turn *playerTurn) ([]byte, error) {
+	return h.files.submit(ctx, params.SessionID, params.Year, wants(params.Replace), principal, func(turn *playerTurn) ([]byte, error) {
 		submission, err := readSubmission(params.Submission)
 		if err != nil {
 			return nil, err
@@ -87,6 +87,8 @@ func (h *TurnOrdersSubmitHandler) Handle(
 			})
 		case errors.Is(err, errs.ErrNotFound):
 			return NotFound(err.Error(), log)
+		case errors.Is(err, errs.ErrConflict):
+			return Conflict(err.Error(), log)
 		case errors.Is(err, errs.ErrPreconditionFailed):
 			return PreconditionFailed(err.Error(), log)
 		case errors.Is(err, errs.ErrInvalid):

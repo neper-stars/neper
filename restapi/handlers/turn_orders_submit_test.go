@@ -69,7 +69,7 @@ func TestSubmitOrdersAsJSON(t *testing.T) {
 		{"not_a_submission", "gollumID", `[1, 2]`, 2400, errs.ErrInvalid, ""},
 		{"unknown_field", "gollumID", fmt.Sprintf(`{"schema": %d, "orders": [], "draft": true}`, game.Schema), 2400, errs.ErrInvalid, "draft"},
 		{"invalid_order", "gollumID", write(t, game.Schema, research, game.Order{Settings: &game.PlanetSettings{Planet: 5000}}), 2400, errs.ErrInvalid, "order 2"},
-		{"twice", "merryID", valid, 2400, errs.ErrInvalid, "twice"},
+		{"twice", "merryID", valid, 2400, errs.ErrConflict, "already"},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			_, err := submit(t, handler, tt.user, tt.year, tt.body)
@@ -95,5 +95,15 @@ func TestSubmitOrdersAsJSON(t *testing.T) {
 		change, ok := list[2].(blocks.ResearchChangeBlock)
 		require.True(t, ok)
 		assert.Equal(t, 21, change.BudgetPercent)
+	})
+
+	t.Run("too_late_to_replace", func(t *testing.T) {
+		var body any
+		require.NoError(t, json.Unmarshal([]byte(valid), &body))
+		replace := true
+		_, err := handler.handle(ctx, operations.TurnOrdersSubmitParams{SessionID: sessionID, Year: 2400, Submission: body, Replace: &replace},
+			&models.Principal{StandardClaims: jwt.StandardClaims{Subject: "gollumID"}})
+		require.ErrorIs(t, err, errs.ErrPreconditionFailed, "the turn is being generated")
+		assert.Len(t, turnSubmitter.Msgs, 1)
 	})
 }

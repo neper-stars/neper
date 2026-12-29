@@ -17,11 +17,18 @@ import (
 )
 
 // NewTurnOrdersSubmitParams creates a new TurnOrdersSubmitParams object
-//
-// There are no default values defined in the spec.
+// with the default values initialized.
 func NewTurnOrdersSubmitParams() TurnOrdersSubmitParams {
 
-	return TurnOrdersSubmitParams{}
+	var (
+		// initialize parameters with default values
+
+		replaceDefault = bool(false)
+	)
+
+	return TurnOrdersSubmitParams{
+		Replace: &replaceDefault,
+	}
 }
 
 // TurnOrdersSubmitParams contains all the bound params for the turn orders submit operation
@@ -33,6 +40,13 @@ type TurnOrdersSubmitParams struct {
 	// HTTP Request Object
 	HTTPRequest *http.Request `json:"-"`
 
+	/*Replace the orders that you already submitted for this turn. Possible until the last player submits theirs:
+	the turn is then generated.
+
+	  In: query
+	  Default: false
+	*/
+	Replace *bool
 	/*
 	  Required: true
 	  In: path
@@ -58,6 +72,13 @@ func (o *TurnOrdersSubmitParams) BindRequest(r *http.Request, route *middleware.
 	var res []error
 
 	o.HTTPRequest = r
+
+	qs := runtime.Values(r.URL.Query())
+
+	qReplace, qhkReplace, _ := qs.GetOK("replace")
+	if err := o.bindReplace(qReplace, qhkReplace, route.Formats); err != nil {
+		res = append(res, err)
+	}
 
 	rSessionID, rhkSessionID, _ := route.Params.GetOK("session_id")
 	if err := o.bindSessionID(rSessionID, rhkSessionID, route.Formats); err != nil {
@@ -88,6 +109,30 @@ func (o *TurnOrdersSubmitParams) BindRequest(r *http.Request, route *middleware.
 	if len(res) > 0 {
 		return errors.CompositeValidationError(res...)
 	}
+	return nil
+}
+
+// bindReplace binds and validates parameter Replace from query.
+func (o *TurnOrdersSubmitParams) bindReplace(rawData []string, hasKey bool, formats strfmt.Registry) error {
+	var raw string
+	if len(rawData) > 0 {
+		raw = rawData[len(rawData)-1]
+	}
+
+	// Required: false
+	// AllowEmptyValue: false
+
+	if raw == "" { // empty values pass all other validations
+		// Default values have been previously initialized by NewTurnOrdersSubmitParams()
+		return nil
+	}
+
+	value, err := swag.ConvertBool(raw)
+	if err != nil {
+		return errors.InvalidType("replace", "query", "bool", raw)
+	}
+	o.Replace = &value
+
 	return nil
 }
 

@@ -35,14 +35,15 @@ func NewTurnOrdersSubmit(ctx *middleware.Context, handler TurnOrdersSubmitHandle
 
 submit your orders for the turn, as JSON
 
-Submit all your orders for the current turn. This is final, like the submission of an order file:
-send them only once.
+Submit all your orders for the current turn.
+A 409 error occurs when you already submitted orders for this turn, unless you ask to replace them.
 
 The body is the Submission type of the package engine/game of stars-modernclient: its "schema" is
 the one of the turn (see /turn/{year}/state), and its "orders" are done in their order. An order
 that the game would not accept refuses all of them, with its position in the message.
 
-A 412 error occurs when the session is archived, and when the schema is not the one of this server.
+A 412 error occurs when the session is archived, when the schema is not the one of this server, and when the
+orders cannot be replaced any more because the turn is being generated.
 
 
 */

@@ -1,0 +1,3 @@
+kind: Added
+body: 'players can replace the orders that they submitted, until the turn is generated: ?replace=true on PUT /v1/sessions/{session_id}/turn/{year} and /orders. Without it, a second submission is still refused, now with the status 409'
+time: 2026-12-29T18:40:01.000000000+01:00

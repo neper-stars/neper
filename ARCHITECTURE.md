@@ -94,6 +94,8 @@ It only uses the player's own files, so there is no `commitFileAccess`.
 (`restapi/handlers/turn_orders_submit.go`). `legacy.Compile` checks them against the turn of the player and
 writes the `.x` file, which is then stored like a submitted one: `TurnSubmitHandler.submit` does the same
 checks for both.
+Orders can be replaced with `?replace=true` until the last player submits theirs: the turn is then being generated from
+them. Without it, a second submission is refused (409), for example the one of another device that knows no orders.
 
 This file has no registration of the original game: `stars-host` accepts it, while `stars.exe` treats such players
 as cheaters.

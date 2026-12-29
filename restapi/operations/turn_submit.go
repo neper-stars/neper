@@ -38,9 +38,7 @@ submit your orders for the turn
 Submit your turn order file (.xN, where N is your player number)
 You should obtain this file by clicking File > Save & Submit
 Alternatively you could just press F9 in the stars! client
-A 409 error may occur if you resubmit a turn file but another one is still
-waiting to be used for turn generation. Make sure to only upload your submitted
-turn file ONCE.
+A 409 error occurs when you already submitted orders for this turn, unless you ask to replace them.
 A 422 error may occur if you submit a turn file which is not marked as submitted by stars,
 ie you just clicked File > Save and uploaded your .xN file. The server will reject those files
 as 422 errors since they are not yet "submitted" in stars parlance.

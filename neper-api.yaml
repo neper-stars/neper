@@ -1121,9 +1121,7 @@ paths:
         Submit your turn order file (.xN, where N is your player number)
         You should obtain this file by clicking File > Save & Submit
         Alternatively you could just press F9 in the stars! client
-        A 409 error may occur if you resubmit a turn file but another one is still
-        waiting to be used for turn generation. Make sure to only upload your submitted
-        turn file ONCE.
+        A 409 error occurs when you already submitted orders for this turn, unless you ask to replace them.
         A 422 error may occur if you submit a turn file which is not marked as submitted by stars,
         ie you just clicked File > Save and uploaded your .xN file. The server will reject those files
         as 422 errors since they are not yet "submitted" in stars parlance.
@@ -1137,6 +1135,13 @@ paths:
           in: "path"
           type: "integer"
           required: true
+        - name: "replace"
+          in: "query"
+          type: "boolean"
+          default: false
+          description: |
+            Replace the orders that you already submitted for this turn. Possible until the last player submits theirs:
+            the turn is then generated.
         - name: "turnfile"
           in: "body"
           schema:
@@ -1223,14 +1228,15 @@ paths:
       operationId: turnOrdersSubmit
       summary: "submit your orders for the turn, as JSON"
       description: |
-        Submit all your orders for the current turn. This is final, like the submission of an order file:
-        send them only once.
+        Submit all your orders for the current turn.
+        A 409 error occurs when you already submitted orders for this turn, unless you ask to replace them.
 
         The body is the Submission type of the package engine/game of stars-modernclient: its "schema" is
         the one of the turn (see /turn/{year}/state), and its "orders" are done in their order. An order
         that the game would not accept refuses all of them, with its position in the message.
 
-        A 412 error occurs when the session is archived, and when the schema is not the one of this server.
+        A 412 error occurs when the session is archived, when the schema is not the one of this server, and when the
+        orders cannot be replaced any more because the turn is being generated.
       parameters:
         - name: "session_id"
           in: "path"
@@ -1240,6 +1246,13 @@ paths:
           in: "path"
           type: "integer"
           required: true
+        - name: "replace"
+          in: "query"
+          type: "boolean"
+          default: false
+          description: |
+            Replace the orders that you already submitted for this turn. Possible until the last player submits theirs:
+            the turn is then generated.
         - name: "submission"
           in: "body"
           required: true

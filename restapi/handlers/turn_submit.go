@@ -45,7 +45,7 @@ type TurnDetails struct {
 func (h *TurnSubmitHandler) handle(
 	ctx context.Context, params operations.TurnSubmitParams, principal *models.Principal,
 ) (*TurnDetails, error) {
-	return h.submit(ctx, params.SessionID, params.Year, principal, func(*playerTurn) ([]byte, error) {
+	return h.submit(ctx, params.SessionID, params.Year, wants(params.Replace), principal, func(*playerTurn) ([]byte, error) {
 		data, err := stars.B64Decode(params.Turnfile.B64Data)
 		if err != nil {
 			h.log.Err(err).Msg("failed to parse submitted order file")
@@ -53,6 +53,11 @@ func (h *TurnSubmitHandler) handle(
 		}
 		return data, nil
 	})
+}
+
+// wants reads an optional parameter
+func wants(parameter *bool) bool {
+	return parameter != nil && *parameter
 }
 
 // playerTurn is what the server has for the player who submits orders
@@ -63,9 +68,9 @@ type playerTurn struct {
 }
 
 // submit stores the orders of the user for the current turn, and asks for the next one when they were
-// the last to play. The orders are the file returned by orderFile.
+// the last to play. The orders are the file returned by orderFile. They only replace older ones when the user wants it.
 func (h *TurnSubmitHandler) submit(
-	ctx context.Context, sessionID string, year int64, principal *models.Principal, orderFile func(*playerTurn) ([]byte, error),
+	ctx context.Context, sessionID string, year int64, replace bool, principal *models.Principal, orderFile func(*playerTurn) ([]byte, error),
 ) (*TurnDetails, error) {
 	log := *zerolog.Ctx(ctx)
 	log = log.With().
@@ -162,6 +167,13 @@ func (h *TurnSubmitHandler) submit(
 		log.Err(err).Msg("could not check the submitted orders, accepting them")
 	}
 
+	var sessionPlayerRaces []models.SessionPlayerRaceDB
+	query = sessionPlayerRaceForSessionQuery(sessionID)
+	if err := sqlH.Select(&sessionPlayerRaces, query); err != nil {
+		h.log.Err(err).Msg("failed to fetch session player races for session")
+		return nil, err
+	}
+
 	order := types.Order{B64Data: stars.B64Encode(data)}
 	if len(sessionFilesDB.Orders) == 0 {
 		// initialize the orders
@@ -173,24 +185,20 @@ func (h *TurnSubmitHandler) submit(
 			}
 		}
 	} else {
-		// update the player order or die
-		if sessionFilesDB.Orders[playerOrder].B64Data == "" {
-			sessionFilesDB.Orders[playerOrder] = order
-		} else {
-			return nil, errs.NewErrInvalidSomething("cannot submit twice your orders")
+		if sessionFilesDB.Orders[playerOrder].B64Data != "" {
+			if !replace {
+				return nil, errs.NewErrAlreadyExists("you already submitted your orders for this turn")
+			}
+			// The files are read once for the generation: a later change would be lost
+			if allOrdersSubmitted(sessionFilesDB, sessionPlayerRaces) {
+				return nil, errs.NewErrPreconditionFailed("the turn is being generated, your orders cannot be changed any more")
+			}
 		}
+		sessionFilesDB.Orders[playerOrder] = order
 	}
 
-	// then store the submitted order file in the database, after verifying it is not already present
+	// then store the submitted order file in the database
 	if err := sqlH.UpdateColumns(&sessionFilesDB, models.SessionFilesDBOrdersColumn); err != nil {
-		return nil, err
-	}
-
-	// verify if all players are ready
-	var sessionPlayerRaces []models.SessionPlayerRaceDB
-	query = sessionPlayerRaceForSessionQuery(sessionID)
-	if err := sqlH.Select(&sessionPlayerRaces, query); err != nil {
-		h.log.Err(err).Msg("failed to fetch session player races for session")
 		return nil, err
 	}
 
@@ -240,6 +248,8 @@ func (h *TurnSubmitHandler) Handle(
 			})
 		case errors.Is(err, errs.ErrNotFound):
 			return NotFound(err.Error(), zerolog.Ctx(params.HTTPRequest.Context()))
+		case errors.Is(err, errs.ErrConflict):
+			return Conflict(err.Error(), zerolog.Ctx(params.HTTPRequest.Context()))
 		case errors.Is(err, errs.ErrPreconditionFailed):
 			return PreconditionFailed(err.Error(), zerolog.Ctx(params.HTTPRequest.Context()))
 		case errors.Is(err, errs.ErrInvalid):

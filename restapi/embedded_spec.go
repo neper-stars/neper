@@ -1606,7 +1606,7 @@ func init() {
         }
       },
       "put": {
-        "description": "Submit your turn order file (.xN, where N is your player number)\nYou should obtain this file by clicking File \u003e Save \u0026 Submit\nAlternatively you could just press F9 in the stars! client\nA 409 error may occur if you resubmit a turn file but another one is still\nwaiting to be used for turn generation. Make sure to only upload your submitted\nturn file ONCE.\nA 422 error may occur if you submit a turn file which is not marked as submitted by stars,\nie you just clicked File \u003e Save and uploaded your .xN file. The server will reject those files\nas 422 errors since they are not yet \"submitted\" in stars parlance.\nA 412 error occurs when the session is archived: the game is finished.\n",
+        "description": "Submit your turn order file (.xN, where N is your player number)\nYou should obtain this file by clicking File \u003e Save \u0026 Submit\nAlternatively you could just press F9 in the stars! client\nA 409 error occurs when you already submitted orders for this turn, unless you ask to replace them.\nA 422 error may occur if you submit a turn file which is not marked as submitted by stars,\nie you just clicked File \u003e Save and uploaded your .xN file. The server will reject those files\nas 422 errors since they are not yet \"submitted\" in stars parlance.\nA 412 error occurs when the session is archived: the game is finished.\n",
         "summary": "submit your orders for the turn",
         "operationId": "turnSubmit",
         "parameters": [
@@ -1621,6 +1621,13 @@ func init() {
             "name": "year",
             "in": "path",
             "required": true
+          },
+          {
+            "type": "boolean",
+            "default": false,
+            "description": "Replace the orders that you already submitted for this turn. Possible until the last player submits theirs:\nthe turn is then generated.\n",
+            "name": "replace",
+            "in": "query"
           },
           {
             "name": "turnfile",
@@ -1701,7 +1708,7 @@ func init() {
     },
     "/v1/sessions/{session_id}/turn/{year}/orders": {
       "put": {
-        "description": "Submit all your orders for the current turn. This is final, like the submission of an order file:\nsend them only once.\n\nThe body is the Submission type of the package engine/game of stars-modernclient: its \"schema\" is\nthe one of the turn (see /turn/{year}/state), and its \"orders\" are done in their order. An order\nthat the game would not accept refuses all of them, with its position in the message.\n\nA 412 error occurs when the session is archived, and when the schema is not the one of this server.\n",
+        "description": "Submit all your orders for the current turn.\nA 409 error occurs when you already submitted orders for this turn, unless you ask to replace them.\n\nThe body is the Submission type of the package engine/game of stars-modernclient: its \"schema\" is\nthe one of the turn (see /turn/{year}/state), and its \"orders\" are done in their order. An order\nthat the game would not accept refuses all of them, with its position in the message.\n\nA 412 error occurs when the session is archived, when the schema is not the one of this server, and when the\norders cannot be replaced any more because the turn is being generated.\n",
         "summary": "submit your orders for the turn, as JSON",
         "operationId": "turnOrdersSubmit",
         "parameters": [
@@ -1716,6 +1723,13 @@ func init() {
             "name": "year",
             "in": "path",
             "required": true
+          },
+          {
+            "type": "boolean",
+            "default": false,
+            "description": "Replace the orders that you already submitted for this turn. Possible until the last player submits theirs:\nthe turn is then generated.\n",
+            "name": "replace",
+            "in": "query"
           },
           {
             "name": "submission",
@@ -4382,7 +4396,7 @@ func init() {
         }
       },
       "put": {
-        "description": "Submit your turn order file (.xN, where N is your player number)\nYou should obtain this file by clicking File \u003e Save \u0026 Submit\nAlternatively you could just press F9 in the stars! client\nA 409 error may occur if you resubmit a turn file but another one is still\nwaiting to be used for turn generation. Make sure to only upload your submitted\nturn file ONCE.\nA 422 error may occur if you submit a turn file which is not marked as submitted by stars,\nie you just clicked File \u003e Save and uploaded your .xN file. The server will reject those files\nas 422 errors since they are not yet \"submitted\" in stars parlance.\nA 412 error occurs when the session is archived: the game is finished.\n",
+        "description": "Submit your turn order file (.xN, where N is your player number)\nYou should obtain this file by clicking File \u003e Save \u0026 Submit\nAlternatively you could just press F9 in the stars! client\nA 409 error occurs when you already submitted orders for this turn, unless you ask to replace them.\nA 422 error may occur if you submit a turn file which is not marked as submitted by stars,\nie you just clicked File \u003e Save and uploaded your .xN file. The server will reject those files\nas 422 errors since they are not yet \"submitted\" in stars parlance.\nA 412 error occurs when the session is archived: the game is finished.\n",
         "summary": "submit your orders for the turn",
         "operationId": "turnSubmit",
         "parameters": [
@@ -4397,6 +4411,13 @@ func init() {
             "name": "year",
             "in": "path",
             "required": true
+          },
+          {
+            "type": "boolean",
+            "default": false,
+            "description": "Replace the orders that you already submitted for this turn. Possible until the last player submits theirs:\nthe turn is then generated.\n",
+            "name": "replace",
+            "in": "query"
           },
           {
             "name": "turnfile",
@@ -4510,7 +4531,7 @@ func init() {
     },
     "/v1/sessions/{session_id}/turn/{year}/orders": {
       "put": {
-        "description": "Submit all your orders for the current turn. This is final, like the submission of an order file:\nsend them only once.\n\nThe body is the Submission type of the package engine/game of stars-modernclient: its \"schema\" is\nthe one of the turn (see /turn/{year}/state), and its \"orders\" are done in their order. An order\nthat the game would not accept refuses all of them, with its position in the message.\n\nA 412 error occurs when the session is archived, and when the schema is not the one of this server.\n",
+        "description": "Submit all your orders for the current turn.\nA 409 error occurs when you already submitted orders for this turn, unless you ask to replace them.\n\nThe body is the Submission type of the package engine/game of stars-modernclient: its \"schema\" is\nthe one of the turn (see /turn/{year}/state), and its \"orders\" are done in their order. An order\nthat the game would not accept refuses all of them, with its position in the message.\n\nA 412 error occurs when the session is archived, when the schema is not the one of this server, and when the\norders cannot be replaced any more because the turn is being generated.\n",
         "summary": "submit your orders for the turn, as JSON",
         "operationId": "turnOrdersSubmit",
         "parameters": [
@@ -4525,6 +4546,13 @@ func init() {
             "name": "year",
             "in": "path",
             "required": true
+          },
+          {
+            "type": "boolean",
+            "default": false,
+            "description": "Replace the orders that you already submitted for this turn. Possible until the last player submits theirs:\nthe turn is then generated.\n",
+            "name": "replace",
+            "in": "query"
           },
           {
             "name": "submission",

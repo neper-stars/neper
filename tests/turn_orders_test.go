@@ -46,7 +46,7 @@ func TestTurnOrders(t *testing.T) {
 		{Rename: &game.Rename{Fleet: fleet.Number, Name: "Precious"}},
 	}}
 	require.Equal(t, http.StatusOK, tester.MustPutJSON(turns+"2400/orders", orders, nil))
-	require.Equal(t, http.StatusBadRequest, tester.MustPutJSON(turns+"2400/orders", orders, nil), "only once")
+	require.Equal(t, http.StatusConflict, tester.MustPutJSON(turns+"2400/orders", orders, nil), "only once")
 
 	require.Eventually(t, func() bool {
 		return tester.MustGetJSON(turns+"latest/state", &state) == http.StatusOK && state.Year == 2401
