@@ -18,13 +18,14 @@ import (
 	errs "github.com/neper-stars/neper/lib/errors"
 	"github.com/neper-stars/neper/lib/logs"
 	"github.com/neper-stars/neper/lib/notify"
+	"github.com/neper-stars/neper/lib/ratelimit"
 	"github.com/neper-stars/neper/lib/registration"
 	"github.com/neper-stars/neper/models"
 	"github.com/neper-stars/neper/restapi/operations"
 )
 
 // NewRegisterHandler creates a new handler for user registration
-func NewRegisterHandler(log *zerolog.Logger, db *sqlx.DB, opts *registration.Options, limiter *registration.RateLimiter, notifyService *notify.Service) *RegisterHandler {
+func NewRegisterHandler(log *zerolog.Logger, db *sqlx.DB, opts *registration.Options, limiter *ratelimit.Limiter, notifyService *notify.Service) *RegisterHandler {
 	return &RegisterHandler{db: db, log: log, opts: opts, limiter: limiter, notifyService: notifyService}
 }
 
@@ -33,7 +34,7 @@ type RegisterHandler struct {
 	db            *sqlx.DB
 	log           *zerolog.Logger
 	opts          *registration.Options
-	limiter       *registration.RateLimiter
+	limiter       *ratelimit.Limiter
 	notifyService *notify.Service
 }
 
@@ -129,25 +130,8 @@ func (h *RegisterHandler) handle(
 	}, nil
 }
 
-// getClientIP extracts the client IP from the request
+// getClientIP gives the address of the client. network.Trust already replaced the one of our proxy.
 func getClientIP(r *http.Request) string {
-	// Check X-Forwarded-For header first (for proxies)
-	xff := r.Header.Get("X-Forwarded-For")
-	if xff != "" {
-		// Take the first IP in the chain
-		if idx := strings.Index(xff, ","); idx != -1 {
-			return strings.TrimSpace(xff[:idx])
-		}
-		return strings.TrimSpace(xff)
-	}
-
-	// Check X-Real-IP header
-	xri := r.Header.Get("X-Real-IP")
-	if xri != "" {
-		return strings.TrimSpace(xri)
-	}
-
-	// Fall back to RemoteAddr
 	ip, _, err := net.SplitHostPort(r.RemoteAddr)
 	if err != nil {
 		return r.RemoteAddr

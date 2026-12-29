@@ -1,11 +1,6 @@
 package registration
 
-import (
-	"sync"
-	"time"
-
-	"golang.org/x/time/rate"
-)
+import "github.com/neper-stars/neper/lib/ratelimit"
 
 // Options holds registration-related configuration
 type Options struct {
@@ -25,67 +20,7 @@ func NewOptions() *Options {
 	}
 }
 
-// RateLimiter manages per-IP rate limiting for registration
-type RateLimiter struct {
-	mu       sync.RWMutex
-	limiters map[string]*rate.Limiter
-	rate     rate.Limit
-	burst    int
-
-	// cleanup old entries periodically
-	cleanupInterval time.Duration
-	stopCleanup     chan struct{}
-}
-
-// NewRateLimiter creates a new rate limiter with the given options
-func NewRateLimiter(opts *Options) *RateLimiter {
-	rl := &RateLimiter{
-		limiters:        make(map[string]*rate.Limiter),
-		rate:            rate.Limit(opts.RateLimitPerMinute / 60), // convert per-minute to per-second
-		burst:           opts.RateLimitBurst,
-		cleanupInterval: 10 * time.Minute,
-		stopCleanup:     make(chan struct{}),
-	}
-
-	// Start cleanup goroutine
-	go rl.cleanup()
-
-	return rl
-}
-
-// Allow checks if a request from the given IP is allowed
-func (rl *RateLimiter) Allow(ip string) bool {
-	rl.mu.Lock()
-	limiter, exists := rl.limiters[ip]
-	if !exists {
-		limiter = rate.NewLimiter(rl.rate, rl.burst)
-		rl.limiters[ip] = limiter
-	}
-	rl.mu.Unlock()
-
-	return limiter.Allow()
-}
-
-// cleanup removes old limiters periodically to prevent memory leaks
-func (rl *RateLimiter) cleanup() {
-	ticker := time.NewTicker(rl.cleanupInterval)
-	defer ticker.Stop()
-
-	for {
-		select {
-		case <-ticker.C:
-			rl.mu.Lock()
-			// Clear all limiters - they will be recreated on next request
-			// This is simpler than tracking last access time
-			rl.limiters = make(map[string]*rate.Limiter)
-			rl.mu.Unlock()
-		case <-rl.stopCleanup:
-			return
-		}
-	}
-}
-
-// Close stops the cleanup goroutine
-func (rl *RateLimiter) Close() {
-	close(rl.stopCleanup)
+// NewRateLimiter limits the registrations of each address
+func NewRateLimiter(opts *Options) *ratelimit.Limiter {
+	return ratelimit.New(opts.RateLimitPerMinute, opts.RateLimitBurst)
 }

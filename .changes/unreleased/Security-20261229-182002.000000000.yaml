@@ -1,0 +1,3 @@
+kind: Security
+body: 'attempts to sign in are limited for each address: --sign-in-rate-limit and --sign-in-rate-burst'
+time: 2026-12-29T18:20:02.000000000+01:00

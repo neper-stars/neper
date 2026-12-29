@@ -63,6 +63,12 @@ func durationOption(tgt *time.Duration) func(string) error {
 	}
 }
 
+// SignInOptions limits the attempts to sign in
+type SignInOptions struct {
+	RateLimitPerMinute float64 `long:"sign-in-rate-limit" env:"SIGN_IN_RATE_LIMIT" ini-name:"sign-in-rate-limit" description:"Maximum sign in attempts per IP per minute" default:"20"`
+	RateLimitBurst     int     `long:"sign-in-rate-burst" env:"SIGN_IN_RATE_BURST" ini-name:"sign-in-rate-burst" description:"Maximum burst of sign in attempts per IP" default:"30"`
+}
+
 // NewTokenOptions creates a TokenOptions
 func NewTokenOptions() *TokenOptions {
 	options := TokenOptions{}

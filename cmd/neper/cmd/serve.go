@@ -104,6 +104,12 @@ func (cmd *ServeCmd) Execute([]string) error {
 	}
 
 	cmd.Server.SetAPI(configuredAPI)
+	if cmd.Server.Prometheus {
+		// The server puts /metrics before our API: put our check before it
+		cmd.Server.SetHandler(configuredAPI.Handler())
+		cmd.Server.Prometheus = false
+		cmd.Server.SetHandler(config.Trust.ProtectMetrics(cmd.Server.GetHandler()))
+	}
 
 	defer func() {
 		if err := cmd.Server.Shutdown(); err != nil {

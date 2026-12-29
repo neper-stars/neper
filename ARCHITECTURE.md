@@ -98,6 +98,15 @@ checks for both.
 This file has no registration of the original game: `stars-host` accepts it, while `stars.exe` treats such players
 as cheaters.
 
+## Who can ask what
+
+- **Address of a client** (`lib/network`): only the reverse proxies of `--trusted-networks` (by default those of private
+  networks and of the machine itself) are believed about `X-Forwarded-For`, and the client is the last address there that
+  is not trusted. The proxy must add to this header. `RemoteAddr` is then the client everywhere, also in the logs.
+- **Limits by address** (`lib/ratelimit`): registrations, and attempts to sign in (`--sign-in-rate-limit`,
+  `--sign-in-rate-burst`).
+- **`/metrics`**, only there with `--prometheus`, answers the trusted networks alone.
+
 ## Generation of games and turns
 
 `lib/stars.Runner` makes them with **`stars-host`**, a program of the `stars` repository (`lib/stars/host.go`), given by

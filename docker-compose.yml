@@ -42,6 +42,11 @@ services:
       NEPER_SERVE_REGISTRATION_NEED_APPROVAL: true
       NEPER_SERVE_REGISTRATION_RATE_LIMIT: 5
       NEPER_SERVE_REGISTRATION_RATE_BURST: 10
+      NEPER_SERVE_SIGN_IN_RATE_LIMIT: 20
+      NEPER_SERVE_SIGN_IN_RATE_BURST: 30
+      # networks of your reverse proxy and of your monitoring, or none: their header X-Forwarded-For is believed, and
+      # /metrics only answers them. By default the private networks and this machine
+      # NEPER_SERVE_TRUSTED_NETWORKS: 172.18.0.0/16
       # set this to true in order to be able to access the stars files and debug some issues
       # in production you should not need this and can safely keep this option to false
       # WARNING: setting this to true will rapidely clutter your disk with a lot of session directories

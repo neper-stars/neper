@@ -20,9 +20,11 @@ import (
 
 	"github.com/neper-stars/neper/auth"
 	"github.com/neper-stars/neper/lib/embeddednats"
+	"github.com/neper-stars/neper/lib/network"
 	"github.com/neper-stars/neper/lib/notify"
 	"github.com/neper-stars/neper/lib/race"
 	"github.com/neper-stars/neper/lib/racefiles"
+	"github.com/neper-stars/neper/lib/ratelimit"
 	"github.com/neper-stars/neper/lib/registration"
 	"github.com/neper-stars/neper/lib/session"
 	"github.com/neper-stars/neper/lib/sessionSubmitter"
@@ -59,7 +61,12 @@ type Config struct {
 
 	// Registration options
 	RegistrationOptions *registration.Options
-	RegistrationLimiter *registration.RateLimiter
+	RegistrationLimiter *ratelimit.Limiter
+
+	// Who can be believed about the address of a client. Nobody without it
+	Trust *network.Trust
+	// How often each address can sign in. No limit without it
+	SignInLimiter *ratelimit.Limiter
 
 	// Race options
 	RaceOptions *race.Options
@@ -344,7 +351,12 @@ func pathAwareAccessHandler(status4XXLogLevel zerolog.Level) func(r *http.Reques
 // So this is a good place to plug in a panic handling middleware, logging and metrics
 func setupGlobalMiddleware(config Config) func(handler http.Handler) http.Handler {
 	// Custom log stack that logs health checks at DEBUG level
+	trust := config.Trust
+	if trust == nil {
+		trust = &network.Trust{}
+	}
 	logStack := []alice.Constructor{
+		trust.RealClient,
 		hlog.NewHandler(config.Log),
 		hlog.AccessHandler(pathAwareAccessHandler(zerolog.WarnLevel)),
 		hlog.RemoteAddrHandler("ip"),
@@ -357,6 +369,7 @@ func setupGlobalMiddleware(config Config) func(handler http.Handler) http.Handle
 
 	stack := alice.New(logStack...)
 	stack = stack.Append(
+		LimitSignIns(config.SignInLimiter),
 		AuthMiddleware(AuthMiddlewareConfig{
 			Auth: config.Authenticator,
 			Log:  config.Log}),

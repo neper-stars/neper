@@ -13,9 +13,11 @@ import (
 	"github.com/neper-stars/neper/auth"
 	"github.com/neper-stars/neper/lib/admin"
 	"github.com/neper-stars/neper/lib/embeddednats"
+	"github.com/neper-stars/neper/lib/network"
 	"github.com/neper-stars/neper/lib/notify"
 	"github.com/neper-stars/neper/lib/race"
 	"github.com/neper-stars/neper/lib/racefiles"
+	"github.com/neper-stars/neper/lib/ratelimit"
 	"github.com/neper-stars/neper/lib/registration"
 	"github.com/neper-stars/neper/lib/serial"
 	"github.com/neper-stars/neper/lib/session"
@@ -26,6 +28,8 @@ import (
 var (
 	// TokenOptions is the authentication token options
 	TokenOptions        = auth.NewTokenOptions()
+	SignInOptions       = &auth.SignInOptions{}
+	NetworkOptions      = network.NewOptions()
 	StarsRunnerOptions  = stars.NewRunnerOptions()
 	EmbeddedNatsOptions = embeddednats.NewEmbeddedNatsOptions()
 	NatsClientOptions   = embeddednats.NewNatsClientOptions()
@@ -42,6 +46,16 @@ func setupServerCmd(cmd *ServeCmd) {
 			ShortDescription: "auth",
 			LongDescription:  "authentication settings",
 			Options:          TokenOptions,
+		},
+		swag.CommandLineOptionsGroup{
+			ShortDescription: "sign-in",
+			LongDescription:  "sign in settings",
+			Options:          SignInOptions,
+		},
+		swag.CommandLineOptionsGroup{
+			ShortDescription: "network",
+			LongDescription:  "network settings",
+			Options:          NetworkOptions,
 		},
 		swag.CommandLineOptionsGroup{
 			ShortDescription: "runner",
@@ -85,6 +99,12 @@ func setupServeConfig(config *restapi.Config) error {
 	// Rebuild the logger from parsed options (updates the package-level Logger variable)
 	Logger = *LoggingOptions.Logger()
 	config.Log = Logger
+
+	trust, err := network.NewTrust(NetworkOptions)
+	if err != nil {
+		return err
+	}
+	config.Trust = trust
 
 	// Channel to signal when heavy initialization is complete
 	// Game endpoints should wait for this before processing requests
@@ -140,6 +160,8 @@ func setupServeConfig(config *restapi.Config) error {
 
 	// Initialize the authenticator
 	config.Authenticator = auth.NewAuth(config.TokenOptions, config.DB, config.Now, config.Log)
+
+	config.SignInLimiter = ratelimit.New(SignInOptions.RateLimitPerMinute, SignInOptions.RateLimitBurst)
 
 	// Initialize registration options and rate limiter
 	config.RegistrationOptions = RegistrationOptions
