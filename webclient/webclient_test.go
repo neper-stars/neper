@@ -35,6 +35,7 @@ func TestHandler(t *testing.T) {
 	require.Equal(t, "<!DOCTYPE html>", page.Body.String())
 	require.Contains(t, page.Header().Get("Content-Type"), "text/html")
 	require.NotEmpty(t, page.Header().Get("Content-Security-Policy"))
+	require.Contains(t, page.Header().Get("Content-Security-Policy"), "style-src-attr 'unsafe-inline'", "the client places its panels with them")
 
 	require.NotContains(t, page.Header().Get("Content-Security-Policy"), "frame-ancestors", "astrum shows it in a frame")
 

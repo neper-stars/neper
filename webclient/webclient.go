@@ -23,9 +23,10 @@ const LobbyPath = Path + "lobby/"
 //go:embed all:dist
 var embedded embed.FS
 
-// contentSecurityPolicy only allows the files of the client and the API of this server
-const contentSecurityPolicy = "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; img-src 'self' data: blob:; " +
-	"object-src 'none'; base-uri 'none'; form-action 'none'"
+// contentSecurityPolicy only allows the files of the client and the API of this server. The client places its panels and
+// colors with style attributes: they cannot run code nor load from elsewhere, the other rules still apply to them.
+const contentSecurityPolicy = "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; style-src-attr 'unsafe-inline'; " +
+	"img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'"
 
 // lobbySecurityPolicy also forbids other sites to show the lobby in a frame: it has buttons that delete things, and it
 // gives tokens to the page of the turns. That one can be in a frame, of astrum for example: it asks a token to its parent.
