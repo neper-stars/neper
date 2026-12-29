@@ -373,6 +373,7 @@ func setupGlobalMiddleware(config Config) func(handler http.Handler) http.Handle
 		AuthMiddleware(AuthMiddlewareConfig{
 			Auth: config.Authenticator,
 			Log:  config.Log}),
+		RestrictPending,
 	)
 
 	return stack.Then

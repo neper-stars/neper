@@ -3,6 +3,7 @@ package handlers
 import (
 	"context"
 	"errors"
+	"net/http"
 
 	"github.com/go-openapi/runtime/middleware"
 	"github.com/jmoiron/sqlx"
@@ -25,8 +26,11 @@ type UserProfileUpdateHandler struct {
 }
 
 func (h *UserProfileUpdateHandler) handle(
-	ctx context.Context, userProfile *models.UserProfile, principal *models.Principal,
+	ctx context.Context, userProfileID string, userProfile *models.UserProfile, principal *models.Principal,
 ) (*models.UserProfile, error) {
+	if !principal.IsGlobalManager && userProfileID != principal.Subject {
+		return nil, errs.ErrForbidden
+	}
 	log := *zerolog.Ctx(ctx)
 	tx, err := database.Begin(ctx, h.db)
 	if err != nil {
@@ -69,9 +73,14 @@ func (h *UserProfileUpdateHandler) handle(
 func (h *UserProfileUpdateHandler) Handle(
 	params operations.UserProfileUpdateParams, principal *models.Principal,
 ) middleware.Responder {
-	circle, err := h.handle(params.HTTPRequest.Context(), params.UserProfile, principal)
+	circle, err := h.handle(params.HTTPRequest.Context(), params.UserProfileID, params.UserProfile, principal)
 	if err != nil {
 		switch {
+		case errors.Is(err, errs.ErrForbidden):
+			return operations.NewUserProfileUpdateForbidden().WithPayload(&models.Error{
+				Code:    http.StatusForbidden,
+				Message: &verbotten,
+			})
 		case errors.Is(err, errs.ErrNotFound):
 			return NotFound(err.Error(), zerolog.Ctx(params.HTTPRequest.Context()))
 		default:

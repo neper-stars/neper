@@ -62,8 +62,8 @@ func (h *Userinfo) handle(
 	}
 	if user.SerialKey != nil {
 		result.SerialKey = *user.SerialKey
-	} else {
-		// Auto-assign a serial key to existing users who don't have one
+	} else if !principal.IsPending {
+		// Auto-assign a serial key to existing users who don't have one. The others get theirs when they are approved.
 		serialKey, err := serial.AssignKeyToUserTx(ctx, tx.Tx, principal.Subject)
 		if err != nil {
 			log.Warn().Err(err).Str("user_id", principal.Subject).Msg("failed to auto-assign serial key")

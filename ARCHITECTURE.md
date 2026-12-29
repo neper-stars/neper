@@ -106,6 +106,8 @@ as cheaters.
 - **Limits by address** (`lib/ratelimit`): registrations, and attempts to sign in (`--sign-in-rate-limit`,
   `--sign-in-rate-burst`).
 - **`/metrics`**, only there with `--prometheus`, answers the trusted networks alone.
+- **Users waiting for an approval** can look around and prepare their account and races. `RestrictPending`
+  (`restapi/access_middleware.go`) refuses everything else before the handlers, so a new one cannot forget them.
 
 ## Generation of games and turns
 

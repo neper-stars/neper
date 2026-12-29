@@ -41,3 +41,23 @@ func LimitSignIns(limiter *ratelimit.Limiter) func(http.Handler) http.Handler {
 		})
 	}
 }
+
+// RestrictPending only lets the users that wait for an approval look around, and prepare their own account and races.
+// Handlers check who can do what in a session, and could forget these users.
+func RestrictPending(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(rw http.ResponseWriter, r *http.Request) {
+		if principal := GetPrincipal(r); principal != nil && principal.IsPending && !allowedToPending(r, principal.Subject) {
+			refuse(rw, r, http.StatusForbidden, "your account must be approved first")
+			return
+		}
+		next.ServeHTTP(rw, r)
+	})
+}
+
+func allowedToPending(r *http.Request, userID string) bool {
+	if r.Method == http.MethodGet || r.Method == http.MethodHead {
+		return true
+	}
+	return strings.HasPrefix(r.URL.Path, "/api/v1/auth/") ||
+		strings.HasPrefix(r.URL.Path+"/", "/api/v1/user_profiles/"+userID+"/")
+}
