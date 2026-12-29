@@ -272,11 +272,25 @@ func ConfigureAPI(api *operations.NeperAPI, server *orusapi.Server, config Confi
 		return nil, err
 	}
 
+	handler := setupGlobalMiddleware(config)(withClient(client, api.Serve(setupMiddlewares)))
+	if server.Prometheus {
+		protectMetrics(server, handler, config.Trust)
+	}
 	return &ConfiguredAPI{
 		api:     api,
-		handler: setupGlobalMiddleware(config)(withClient(client, api.Serve(setupMiddlewares))),
+		handler: handler,
 		config:  config,
 	}, nil
+}
+
+// protectMetrics lets only our networks read /metrics. The server puts it before our handler, so our check goes before both.
+func protectMetrics(server *orusapi.Server, handler http.Handler, trust *network.Trust) {
+	if trust == nil {
+		trust = &network.Trust{}
+	}
+	server.SetHandler(handler)
+	server.Prometheus = false // it is there now
+	server.SetHandler(trust.ProtectMetrics(server.GetHandler()))
 }
 
 // withClient serves the game client next to the API. Turns as JSON are large, so they are compressed.
