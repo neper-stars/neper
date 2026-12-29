@@ -7,6 +7,7 @@ import (
 // NotifyService is an interface for publishing notifications.
 // It is implemented by both Service and TestNotifyService.
 type NotifyService interface {
+	PublishSessionUpdate(sessionID string) error
 	PublishPlayerControlUpdate(sessionID string, playerOrder int64, aiControlType *string) error
 	PublishOrderStatusUpdate(sessionID string, year int64) error
 	PublishTurnUnblocked(sessionID string, year int64) error
@@ -89,4 +90,9 @@ func (s *TestNotifyService) GetPlayerControlMessages() []ResourceChange {
 		}
 	}
 	return result
+}
+
+// PublishSessionUpdate records a session update notification for testing
+func (s *TestNotifyService) PublishSessionUpdate(sessionID string) error {
+	return s.Publish(ResourceChangeTypeSession, sessionID, ResourceChangeActionUpdated)
 }

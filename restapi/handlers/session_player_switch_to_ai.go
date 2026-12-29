@@ -8,7 +8,6 @@ import (
 
 	"github.com/go-openapi/runtime/middleware"
 	"github.com/jmoiron/sqlx"
-	"github.com/neper-stars/houston/lib/tools/playerchanger"
 	"github.com/neper-stars/houston/store"
 	"github.com/rs/zerolog"
 	"orus.io/orus-io/go-orusapi/database"
@@ -16,7 +15,6 @@ import (
 	errs "github.com/neper-stars/neper/lib/errors"
 	"github.com/neper-stars/neper/lib/notify"
 	"github.com/neper-stars/neper/lib/sessionSubmitter"
-	"github.com/neper-stars/neper/lib/stars"
 	"github.com/neper-stars/neper/models"
 	"github.com/neper-stars/neper/restapi/operations"
 )
@@ -62,77 +60,27 @@ func (h *SessionPlayerSwitchToAIHandler) handle(
 		return err
 	}
 
-	// Query for the latest session files (highest year)
-	query := lastSessionFilesQuery(sessionID)
+	// The lock makes sure that this change and the last orders, at the same time, both see each other
 	var sessionFilesDB models.SessionFilesDB
-	if err := sqlH.Get(&sessionFilesDB, query); err != nil {
+	if err := sqlH.Get(&sessionFilesDB, lockLastSessionFilesQuery(sessionID)); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return errs.NewErrPreconditionFailed("game not started: no session files found for session")
 		}
 		return err
 	}
 
-	// Decode the host file from base64
-	hstData, err := stars.B64Decode(sessionFilesDB.HostFile)
-	if err != nil {
-		return errs.NewErrInvalidSomething("failed to decode host file: " + err.Error())
-	}
-
-	// Parse the AI type
 	aiType, err := store.ParseAIExpertType(params.SwitchRequest.AiType)
 	if err != nil {
 		return errs.NewErrInvalidSomething("invalid AI type: " + err.Error())
 	}
-
-	// Check player info before switching - ensure this is not the last human player
-	fileInfo, err := playerchanger.ReadPlayersFromBytes("game.hst", hstData)
+	aiTypeStr, err := playerToAI(sqlH, &sessionFilesDB, playerOrder, &aiType)
 	if err != nil {
-		return errs.NewErrInvalidSomething("failed to read player info: " + err.Error())
-	}
-
-	// Count human players (excluding the one we're about to switch)
-	humanCount := 0
-	for _, player := range fileInfo.Players {
-		if player.StatusType == store.PlayerStatusHuman && player.Number != playerOrder {
-			humanCount++
-		}
-	}
-	if humanCount == 0 {
-		return errs.NewErrPreconditionFailed("cannot switch the last human player to AI")
-	}
-
-	// Verify the target player exists and is human
-	targetPlayer := fileInfo.GetPlayer(playerOrder)
-	if targetPlayer == nil {
-		return errs.NewErrPreconditionFailed("player not found in game")
-	}
-	if targetPlayer.StatusType != store.PlayerStatusHuman {
-		return errs.NewErrPreconditionFailed("player is already AI or inactive")
-	}
-
-	// Switch the player to AI using houston's playerchanger
-	modifiedHst, _, err := playerchanger.ChangeToAIBytes(hstData, playerOrder, aiType)
-	if err != nil {
-		return errs.NewErrInvalidSomething("failed to switch player to AI: " + err.Error())
-	}
-
-	// Encode the modified host file back to base64
-	sessionFilesDB.HostFile = stars.B64Encode(modifiedHst)
-
-	// Update the session files in the database
-	if err := sqlH.UpdateColumns(&sessionFilesDB, models.SessionFilesDBHostFileColumn); err != nil {
-		return err
-	}
-
-	// Update session_player_race.ai_control_type to track the control change
-	aiTypeStr := params.SwitchRequest.AiType
-	if err := h.updateAIControlType(sqlH, sessionID, playerOrder, &aiTypeStr); err != nil {
 		return err
 	}
 
 	// Get session_player_race entries before commit to check readiness later
 	var sessionPlayerRaces []models.SessionPlayerRaceDB
-	query = sessionPlayerRaceForSessionQuery(sessionID)
+	query := sessionPlayerRaceForSessionQuery(sessionID)
 	if err := sqlH.Select(&sessionPlayerRaces, query); err != nil {
 		return err
 	}
@@ -178,20 +126,6 @@ func (h *SessionPlayerSwitchToAIHandler) checkAndTriggerTurnGeneration(
 			log.Err(err).Str("sessionID", sessionID).Msg("failed to signal turn generator after AI switch")
 		}
 	}
-}
-
-// updateAIControlType updates the ai_control_type column in session_player_race
-func (h *SessionPlayerSwitchToAIHandler) updateAIControlType(
-	sqlH database.SQLHelper, sessionID string, playerOrder int, aiType *string,
-) error {
-	// Find the session_player_race entry for this player
-	var spr models.SessionPlayerRaceDB
-	query := sessionPlayerRaceByOrderQuery(sessionID, playerOrder)
-	if err := sqlH.Get(&spr, query); err != nil {
-		return err
-	}
-	spr.AIControlType = aiType
-	return sqlH.UpdateColumns(&spr, models.SessionPlayerRaceDBAIControlTypeColumn)
 }
 
 // Handle handles the request

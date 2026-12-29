@@ -193,6 +193,14 @@ func (o *NeperAPI) LoggingInstrumentHandlers() {
 		"", "sessionsList",
 	)(o.handlers["GET"]["/v1/sessions"])
 
+	o.handlers["DELETE"]["/v1/sessions/{session_id}/deadline"] = LogOperation(
+		"", "turnDeadlineDelete",
+	)(o.handlers["DELETE"]["/v1/sessions/{session_id}/deadline"])
+
+	o.handlers["PUT"]["/v1/sessions/{session_id}/deadline"] = LogOperation(
+		"", "turnDeadlineSet",
+	)(o.handlers["PUT"]["/v1/sessions/{session_id}/deadline"])
+
 	o.handlers["GET"]["/v1/sessions/{session_id}/turn/{year}/failure"] = LogOperation(
 		"", "turnFailureGet",
 	)(o.handlers["GET"]["/v1/sessions/{session_id}/turn/{year}/failure"])

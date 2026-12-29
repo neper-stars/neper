@@ -119,6 +119,11 @@ definitions:
         readOnly: true
         items:
           $ref: "#/definitions/session_player"
+      deadline:
+        description: |
+          The time that players have for each turn. Absent when it is not limited.
+          This is read-only, see PUT /v1/sessions/{session_id}/deadline.
+        $ref: "#/definitions/turn_deadline"
       pending_invitation:
         type: boolean
         description: |
@@ -776,6 +781,39 @@ definitions:
         $ref: "#/definitions/turn_list"
       orders:
         $ref: "#/definitions/order_list"
+
+  turn_deadline:
+    type: object
+    description: The time that players have for each turn of a session
+    properties:
+      minutes:
+        type: integer
+        format: int64
+        description: the time from the generation of a turn to its deadline
+        minimum: 5
+        maximum: 43200
+        x-nullable: false
+      replace_missing:
+        type: boolean
+        description: |
+          What happens to the players without orders when the deadline has passed.
+          true: AIs of the original game replace them, and the turn is generated. When nobody submitted orders,
+          the turn waits for a manager.
+          false: the turn waits for a manager, who can replace them, or for their orders.
+        x-nullable: false
+      due_at:
+        type: string
+        format: date-time
+        readOnly: true
+        description: the deadline of the current turn. Absent before the start of the game
+        x-nullable: true
+      missed:
+        type: boolean
+        readOnly: true
+        description: true when the deadline has passed and the turn waits for a manager or for the missing orders
+        x-nullable: false
+    required:
+      - minutes
 
   file_access:
     type: object

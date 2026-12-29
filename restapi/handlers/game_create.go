@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"net/http"
 	"strings"
+	"time"
 
 	"github.com/go-openapi/runtime/middleware"
 	"github.com/jmoiron/sqlx"
@@ -15,6 +16,7 @@ import (
 	"github.com/rs/zerolog"
 	"orus.io/orus-io/go-orusapi/database"
 
+	"github.com/neper-stars/neper/lib/deadline"
 	errs "github.com/neper-stars/neper/lib/errors"
 	"github.com/neper-stars/neper/lib/notify"
 	"github.com/neper-stars/neper/lib/stars"
@@ -196,6 +198,10 @@ func (h *GameCreateHandler) handle(
 
 		if _, err := sqlH.Insert(&sfDB); err != nil {
 			h.log.Err(err).Msg("failed to insert session files in database")
+			return err
+		}
+		if err := deadline.Start(sqlH, sessionID, sfDB.Year, time.Now()); err != nil {
+			h.log.Err(err).Msg("failed to start the time of the players")
 			return err
 		}
 

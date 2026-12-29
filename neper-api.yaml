@@ -870,6 +870,58 @@ paths:
         default:
           $ref: "#/responses/default"
 
+  /v1/sessions/{session_id}/deadline:
+    parameters:
+      - name: session_id
+        in: path
+        type: string
+        required: true
+    put:
+      operationId: turnDeadlineSet
+      summary: "limit the time that players have for each turn"
+      description: |
+        Set the time that players have for each turn, and what happens to those who miss the deadline.
+        The players of a started game have all this time from now.
+        Only session managers or global managers can do this.
+      parameters:
+        - name: deadline
+          in: body
+          required: true
+          schema:
+            $ref: "neper-types.yaml#/definitions/turn_deadline"
+      responses:
+        200:
+          description: the deadline
+          schema:
+            $ref: "neper-types.yaml#/definitions/turn_deadline"
+        401:
+          $ref: "#/responses/unauthorized"
+        403:
+          $ref: "#/responses/forbidden"
+        404:
+          $ref: "#/responses/notfound"
+        412:
+          $ref: "#/responses/preconditionfailed"
+        default:
+          $ref: "#/responses/default"
+    delete:
+      operationId: turnDeadlineDelete
+      summary: "let players take all their time"
+      description: Only session managers or global managers can do this.
+      responses:
+        204:
+          $ref: "#/responses/nocontent"
+        401:
+          $ref: "#/responses/unauthorized"
+        403:
+          $ref: "#/responses/forbidden"
+        404:
+          $ref: "#/responses/notfound"
+        412:
+          $ref: "#/responses/preconditionfailed"
+        default:
+          $ref: "#/responses/default"
+
   /v1/sessions/{session_id}/game:
     post:
       operationId: gameCreate

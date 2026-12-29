@@ -21,8 +21,10 @@ import (
 	"github.com/neper-stars/neper/lib/registration"
 	"github.com/neper-stars/neper/lib/serial"
 	"github.com/neper-stars/neper/lib/session"
+	"github.com/neper-stars/neper/lib/sessionSubmitter"
 	"github.com/neper-stars/neper/lib/stars"
 	"github.com/neper-stars/neper/restapi"
+	"github.com/neper-stars/neper/restapi/handlers"
 )
 
 var (
@@ -253,6 +255,13 @@ func setupServeConfig(config *restapi.Config) error {
 	if !config.TurnGenerator.IsRunning() {
 		return fmt.Errorf("TurnGenerator failed to start")
 	}
+
+	// watch the deadlines of the turns
+	watching, stopWatching := context.WithCancel(context.Background())
+	config.OnShutdown(restapi.Callback(stopWatching))
+	submitter := sessionSubmitter.NewSessionSubmitter(&config.Log, nc)
+	keeper := handlers.NewDeadlineKeeper(&config.Log, config.DB, submitter, config.NotifyService, config.Now)
+	go keeper.Run(watching, 10*time.Second)
 
 	return nil
 }

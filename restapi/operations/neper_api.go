@@ -176,6 +176,12 @@ func NewNeperAPI(spec *loads.Document) *NeperAPI {
 		SessionsListHandler: SessionsListHandlerFunc(func(params SessionsListParams, principal *models.Principal) middleware.Responder {
 			return middleware.NotImplemented("operation SessionsList has not yet been implemented")
 		}),
+		TurnDeadlineDeleteHandler: TurnDeadlineDeleteHandlerFunc(func(params TurnDeadlineDeleteParams, principal *models.Principal) middleware.Responder {
+			return middleware.NotImplemented("operation TurnDeadlineDelete has not yet been implemented")
+		}),
+		TurnDeadlineSetHandler: TurnDeadlineSetHandlerFunc(func(params TurnDeadlineSetParams, principal *models.Principal) middleware.Responder {
+			return middleware.NotImplemented("operation TurnDeadlineSet has not yet been implemented")
+		}),
 		TurnFailureGetHandler: TurnFailureGetHandlerFunc(func(params TurnFailureGetParams, principal *models.Principal) middleware.Responder {
 			return middleware.NotImplemented("operation TurnFailureGet has not yet been implemented")
 		}),
@@ -368,6 +374,10 @@ type NeperAPI struct {
 	SessionUpdateHandler SessionUpdateHandler
 	// SessionsListHandler sets the operation handler for the sessions list operation
 	SessionsListHandler SessionsListHandler
+	// TurnDeadlineDeleteHandler sets the operation handler for the turn deadline delete operation
+	TurnDeadlineDeleteHandler TurnDeadlineDeleteHandler
+	// TurnDeadlineSetHandler sets the operation handler for the turn deadline set operation
+	TurnDeadlineSetHandler TurnDeadlineSetHandler
 	// TurnFailureGetHandler sets the operation handler for the turn failure get operation
 	TurnFailureGetHandler TurnFailureGetHandler
 	// TurnGetHandler sets the operation handler for the turn get operation
@@ -615,6 +625,12 @@ func (o *NeperAPI) Validate() error {
 	}
 	if o.SessionsListHandler == nil {
 		unregistered = append(unregistered, "SessionsListHandler")
+	}
+	if o.TurnDeadlineDeleteHandler == nil {
+		unregistered = append(unregistered, "TurnDeadlineDeleteHandler")
+	}
+	if o.TurnDeadlineSetHandler == nil {
+		unregistered = append(unregistered, "TurnDeadlineSetHandler")
 	}
 	if o.TurnFailureGetHandler == nil {
 		unregistered = append(unregistered, "TurnFailureGetHandler")
@@ -937,6 +953,14 @@ func (o *NeperAPI) initHandlerCache() {
 		o.handlers["GET"] = make(map[string]http.Handler)
 	}
 	o.handlers["GET"]["/v1/sessions"] = NewSessionsList(o.context, o.SessionsListHandler)
+	if o.handlers["DELETE"] == nil {
+		o.handlers["DELETE"] = make(map[string]http.Handler)
+	}
+	o.handlers["DELETE"]["/v1/sessions/{session_id}/deadline"] = NewTurnDeadlineDelete(o.context, o.TurnDeadlineDeleteHandler)
+	if o.handlers["PUT"] == nil {
+		o.handlers["PUT"] = make(map[string]http.Handler)
+	}
+	o.handlers["PUT"]["/v1/sessions/{session_id}/deadline"] = NewTurnDeadlineSet(o.context, o.TurnDeadlineSetHandler)
 	if o.handlers["GET"] == nil {
 		o.handlers["GET"] = make(map[string]http.Handler)
 	}

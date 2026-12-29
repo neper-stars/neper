@@ -137,6 +137,23 @@ comparing the headers `Origin` and `Host`: a reverse proxy must keep `Host`.
 These pages are public and hold no data. They get a token from the window that shows them (Astrum),
 for each call to the API.
 
+## Deadline of the turns
+
+A manager can limit the time of each turn: `PUT /v1/sessions/{session_id}/deadline`. It is in its own table
+(`turn_deadline`), and in the `deadline` of a session for those who read it. The time starts when a turn is generated
+(`lib/deadline`), when a manager sets the deadline again, and when orders that block the turn are discarded.
+
+`DeadlineKeeper` (`restapi/handlers/deadline_keeper.go`) looks every 10 seconds for those that have passed:
+
+- with `replace_missing`, the players without orders become AIs, of the kind of their race when the original has one, and
+  the turn is generated. When nobody submitted orders, nobody is replaced and the turn waits for a manager.
+- without it, the turn waits: `missed` is true until a manager replaces the missing players or gives more time, or they
+  submit their orders.
+
+Everything that changes orders or who plays takes the lock of the last files of the session
+(`lockLastSessionFilesQuery`): otherwise the last orders and a replacement, at the same time, would not see each other
+and nobody would ask for the turn.
+
 ## Orders that block a turn
 
 `stars-host` does not generate the turn when it refuses the orders of a player. Nobody gets

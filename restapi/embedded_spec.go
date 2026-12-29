@@ -665,6 +665,79 @@ func init() {
         }
       }
     },
+    "/v1/sessions/{session_id}/deadline": {
+      "put": {
+        "description": "Set the time that players have for each turn, and what happens to those who miss the deadline.\nThe players of a started game have all this time from now.\nOnly session managers or global managers can do this.\n",
+        "summary": "limit the time that players have for each turn",
+        "operationId": "turnDeadlineSet",
+        "parameters": [
+          {
+            "name": "deadline",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "neper-types.yaml#/definitions/turn_deadline"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "the deadline",
+            "schema": {
+              "$ref": "neper-types.yaml#/definitions/turn_deadline"
+            }
+          },
+          "401": {
+            "$ref": "#/responses/unauthorized"
+          },
+          "403": {
+            "$ref": "#/responses/forbidden"
+          },
+          "404": {
+            "$ref": "#/responses/notfound"
+          },
+          "412": {
+            "$ref": "#/responses/preconditionfailed"
+          },
+          "default": {
+            "$ref": "#/responses/default"
+          }
+        }
+      },
+      "delete": {
+        "description": "Only session managers or global managers can do this.",
+        "summary": "let players take all their time",
+        "operationId": "turnDeadlineDelete",
+        "responses": {
+          "204": {
+            "$ref": "#/responses/nocontent"
+          },
+          "401": {
+            "$ref": "#/responses/unauthorized"
+          },
+          "403": {
+            "$ref": "#/responses/forbidden"
+          },
+          "404": {
+            "$ref": "#/responses/notfound"
+          },
+          "412": {
+            "$ref": "#/responses/preconditionfailed"
+          },
+          "default": {
+            "$ref": "#/responses/default"
+          }
+        }
+      },
+      "parameters": [
+        {
+          "type": "string",
+          "name": "session_id",
+          "in": "path",
+          "required": true
+        }
+      ]
+    },
     "/v1/sessions/{session_id}/file_accesses": {
       "get": {
         "description": "Returns each download of the files of all players by a manager while the game was running,\nthe last one first. All members of the session can read this, and global managers.\n",
@@ -3053,6 +3126,109 @@ func init() {
           }
         }
       }
+    },
+    "/v1/sessions/{session_id}/deadline": {
+      "put": {
+        "description": "Set the time that players have for each turn, and what happens to those who miss the deadline.\nThe players of a started game have all this time from now.\nOnly session managers or global managers can do this.\n",
+        "summary": "limit the time that players have for each turn",
+        "operationId": "turnDeadlineSet",
+        "parameters": [
+          {
+            "name": "deadline",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/turnDeadline"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "the deadline",
+            "schema": {
+              "$ref": "#/definitions/turnDeadline"
+            }
+          },
+          "401": {
+            "description": "Invalid credentials",
+            "schema": {
+              "$ref": "#/definitions/error"
+            }
+          },
+          "403": {
+            "description": "Access forbidden",
+            "schema": {
+              "$ref": "#/definitions/error"
+            }
+          },
+          "404": {
+            "description": "Resource not found",
+            "schema": {
+              "$ref": "#/definitions/error"
+            }
+          },
+          "412": {
+            "description": "Precondition not met",
+            "schema": {
+              "$ref": "#/definitions/error"
+            }
+          },
+          "default": {
+            "description": "Generic error response",
+            "schema": {
+              "$ref": "#/definitions/error"
+            }
+          }
+        }
+      },
+      "delete": {
+        "description": "Only session managers or global managers can do this.",
+        "summary": "let players take all their time",
+        "operationId": "turnDeadlineDelete",
+        "responses": {
+          "204": {
+            "description": "Successful"
+          },
+          "401": {
+            "description": "Invalid credentials",
+            "schema": {
+              "$ref": "#/definitions/error"
+            }
+          },
+          "403": {
+            "description": "Access forbidden",
+            "schema": {
+              "$ref": "#/definitions/error"
+            }
+          },
+          "404": {
+            "description": "Resource not found",
+            "schema": {
+              "$ref": "#/definitions/error"
+            }
+          },
+          "412": {
+            "description": "Precondition not met",
+            "schema": {
+              "$ref": "#/definitions/error"
+            }
+          },
+          "default": {
+            "description": "Generic error response",
+            "schema": {
+              "$ref": "#/definitions/error"
+            }
+          }
+        }
+      },
+      "parameters": [
+        {
+          "type": "string",
+          "name": "session_id",
+          "in": "path",
+          "required": true
+        }
+      ]
     },
     "/v1/sessions/{session_id}/file_accesses": {
       "get": {
@@ -5503,6 +5679,9 @@ func init() {
         "name"
       ],
       "properties": {
+        "deadline": {
+          "$ref": "#/definitions/turnDeadline"
+        },
         "id": {
           "type": "string",
           "x-go-custom-tag": "db:\"id\"",
@@ -5816,6 +5995,41 @@ func init() {
           "package": "github.com/neper-stars/neper/models/types"
         },
         "type": "TurnAttemptList"
+      }
+    },
+    "turnDeadline": {
+      "description": "The time that players have for each turn of a session",
+      "type": "object",
+      "required": [
+        "minutes"
+      ],
+      "properties": {
+        "due_at": {
+          "description": "the deadline of the current turn. Absent before the start of the game",
+          "type": "string",
+          "format": "date-time",
+          "x-nullable": true,
+          "readOnly": true
+        },
+        "minutes": {
+          "description": "the time from the generation of a turn to its deadline",
+          "type": "integer",
+          "format": "int64",
+          "maximum": 43200,
+          "minimum": 5,
+          "x-nullable": false
+        },
+        "missed": {
+          "description": "true when the deadline has passed and the turn waits for a manager or for the missing orders",
+          "type": "boolean",
+          "x-nullable": false,
+          "readOnly": true
+        },
+        "replace_missing": {
+          "description": "What happens to the players without orders when the deadline has passed.\ntrue: AIs of the original game replace them, and the turn is generated. When nobody submitted orders,\nthe turn waits for a manager.\nfalse: the turn waits for a manager, who can replace them, or for their orders.\n",
+          "type": "boolean",
+          "x-nullable": false
+        }
       }
     },
     "turnFailure": {

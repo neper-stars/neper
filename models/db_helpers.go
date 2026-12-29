@@ -585,6 +585,30 @@ const (
 	// SessionPlayerRaceDBAIControlTypeColumn is the name of the column containing field "AIControlType" data
 	SessionPlayerRaceDBAIControlTypeColumn = "ai_control_type"
 
+	// TurnDeadlineDBTable is the name of the table where TurnDeadlineDB are stored
+	TurnDeadlineDBTable = "turn_deadline"
+
+	// TurnDeadlineDBPKeyColumn is the name of the primary key
+	TurnDeadlineDBPKeyColumn = TurnDeadlineDBSessionIDColumn
+
+	// TurnDeadlineDBSessionIDColumn is the name of the column containing field "SessionID" data
+	TurnDeadlineDBSessionIDColumn = "session_id"
+
+	// TurnDeadlineDBMinutesColumn is the name of the column containing field "Minutes" data
+	TurnDeadlineDBMinutesColumn = "minutes"
+
+	// TurnDeadlineDBReplaceMissingColumn is the name of the column containing field "ReplaceMissing" data
+	TurnDeadlineDBReplaceMissingColumn = "replace_missing"
+
+	// TurnDeadlineDBYearColumn is the name of the column containing field "Year" data
+	TurnDeadlineDBYearColumn = "year"
+
+	// TurnDeadlineDBDueAtColumn is the name of the column containing field "DueAt" data
+	TurnDeadlineDBDueAtColumn = "due_at"
+
+	// TurnDeadlineDBMissedColumn is the name of the column containing field "Missed" data
+	TurnDeadlineDBMissedColumn = "missed"
+
 	// TurnFailureAttemptsColumn is the name of the column containing field "Attempts" data
 	TurnFailureAttemptsColumn = "attempts"
 
@@ -738,6 +762,7 @@ var (
 		SessionDBTable,
 		SessionFilesDBTable,
 		SessionPlayerRaceDBTable,
+		TurnDeadlineDBTable,
 		TurnFailureDBTable,
 		UserProfileDBTable,
 		UserProfileSessionRelDBTable,
@@ -969,6 +994,20 @@ var (
 	SessionPlayerRaceDBColumns = append(
 		[]string{SessionPlayerRaceDBIDColumn},
 		SessionPlayerRaceDBDataColumns...,
+	)
+	// TurnDeadlineDBDataColumns is the list of the columns for the TurnDeadlineDB structure, expect its primary key
+	TurnDeadlineDBDataColumns = []string{
+		TurnDeadlineDBMinutesColumn,
+		TurnDeadlineDBReplaceMissingColumn,
+		TurnDeadlineDBYearColumn,
+		TurnDeadlineDBDueAtColumn,
+		TurnDeadlineDBMissedColumn,
+	}
+
+	// TurnDeadlineDBColumns is the list of the columns for the TurnDeadlineDB structure
+	TurnDeadlineDBColumns = append(
+		[]string{TurnDeadlineDBSessionIDColumn},
+		TurnDeadlineDBDataColumns...,
 	)
 	// TurnFailureColumns is the list of the columns for the TurnFailure structure
 	TurnFailureColumns = []string{
@@ -2841,6 +2880,148 @@ func (t SessionPlayerRaceDBTableSchema) Select() squirrel.SelectBuilder {
 	return squirrel.Select(t.Columns(true)...).From(t.Sql())
 }
 
+// Table returns the database table name
+func (s TurnDeadlineDB) Table() string {
+	return TurnDeadlineDBTable
+}
+
+// PKeyColumn returns the database table primary key column name
+func (s TurnDeadlineDB) PKeyColumn() string {
+	return TurnDeadlineDBPKeyColumn
+}
+
+// Columns returns the database table column names
+func (s TurnDeadlineDB) Columns(withPKey bool) []string {
+	if withPKey {
+		return TurnDeadlineDBColumns
+	}
+	return TurnDeadlineDBDataColumns
+}
+
+// Values returns the values for a list of columns. If a column does not exits,
+// the corresponding value is left empty
+func (s TurnDeadlineDB) Values(columns ...string) []interface{} {
+	values := make([]interface{}, len(columns))
+	for i, column := range columns {
+		switch column {
+		case "session_id":
+			values[i] = s.SessionID
+		case "minutes":
+			values[i] = s.Minutes
+		case "replace_missing":
+			values[i] = s.ReplaceMissing
+		case "year":
+			values[i] = s.Year
+		case "due_at":
+			values[i] = s.DueAt
+		case "missed":
+			values[i] = s.Missed
+		}
+	}
+	return values
+}
+
+// ValuesMap returns the values map for a list of columns. If a column does not
+// exits, the corresponding value is left empty
+func (s TurnDeadlineDB) ValuesMap(columns ...string) map[string]interface{} {
+	values := make(map[string]interface{})
+	for _, column := range columns {
+		switch column {
+		case "session_id":
+			values["session_id"] = s.SessionID
+		case "minutes":
+			values["minutes"] = s.Minutes
+		case "replace_missing":
+			values["replace_missing"] = s.ReplaceMissing
+		case "year":
+			values["year"] = s.Year
+		case "due_at":
+			values["due_at"] = s.DueAt
+		case "missed":
+			values["missed"] = s.Missed
+		}
+	}
+	return values
+}
+
+func NewTurnDeadlineDBTableSchema() *TurnDeadlineDBTableSchema {
+	t := TurnDeadlineDBTableSchema{}
+	t.SessionID = NewColumn(&t, "session_id")
+	t.Minutes = NewColumn(&t, "minutes")
+	t.ReplaceMissing = NewColumn(&t, "replace_missing")
+	t.Year = NewColumn(&t, "year")
+	t.DueAt = NewColumn(&t, "due_at")
+	t.Missed = NewColumn(&t, "missed")
+	return &t
+}
+
+type TurnDeadlineDBTableSchema struct {
+	alias          string
+	SessionID      Column
+	Minutes        Column
+	ReplaceMissing Column
+	Year           Column
+	DueAt          Column
+	Missed         Column
+}
+
+// Columns returns the database table column names
+func (t TurnDeadlineDBTableSchema) Columns(withPKey bool) []string {
+	if withPKey {
+		return TurnDeadlineDBColumns
+	}
+	return TurnDeadlineDBDataColumns
+}
+
+// FQColumns returns the database table column names prefixed with the table alias
+func (t TurnDeadlineDBTableSchema) FQColumns(withPKey bool) []string {
+	var colList []string
+	colList = TurnDeadlineDBDataColumns
+
+	if withPKey {
+		colList = TurnDeadlineDBColumns
+	}
+
+	var cols []string
+	for _, col := range colList {
+		cols = append(cols, t.GetName()+"."+col)
+	}
+	return cols
+}
+
+func (t TurnDeadlineDBTableSchema) As(name string) *TurnDeadlineDBTableSchema {
+	t.alias = name
+	t.SessionID = NewColumn(&t, "session_id")
+	t.Minutes = NewColumn(&t, "minutes")
+	t.ReplaceMissing = NewColumn(&t, "replace_missing")
+	t.Year = NewColumn(&t, "year")
+	t.DueAt = NewColumn(&t, "due_at")
+	t.Missed = NewColumn(&t, "missed")
+	return &t
+}
+
+func (t TurnDeadlineDBTableSchema) GetName() string {
+	if t.alias == "" {
+		return TurnDeadlineDBTable
+	}
+	return t.alias
+}
+
+func (t TurnDeadlineDBTableSchema) Sql() string {
+	if t.alias == "" {
+		return TurnDeadlineDBTable
+	}
+	return TurnDeadlineDBTable + " AS " + t.alias
+}
+
+func (t TurnDeadlineDBTableSchema) ToSql() (string, []interface{}, error) {
+	return t.Sql(), nil, nil
+}
+
+func (t TurnDeadlineDBTableSchema) Select() squirrel.SelectBuilder {
+	return squirrel.Select(t.Columns(true)...).From(t.Sql())
+}
+
 // Columns returns the database table column names
 func (s TurnFailure) Columns() []string {
 	return TurnFailureColumns
@@ -3501,6 +3682,7 @@ func NewDBSchema() *DBSchema {
 		SessionDB:               NewSessionDBTableSchema(),
 		SessionFilesDB:          NewSessionFilesDBTableSchema(),
 		SessionPlayerRaceDB:     NewSessionPlayerRaceDBTableSchema(),
+		TurnDeadlineDB:          NewTurnDeadlineDBTableSchema(),
 		TurnFailureDB:           NewTurnFailureDBTableSchema(),
 		UserProfileDB:           NewUserProfileDBTableSchema(),
 		UserProfileSessionRelDB: NewUserProfileSessionRelDBTableSchema(),
@@ -3516,6 +3698,7 @@ type DBSchema struct {
 	SessionDB               *SessionDBTableSchema
 	SessionFilesDB          *SessionFilesDBTableSchema
 	SessionPlayerRaceDB     *SessionPlayerRaceDBTableSchema
+	TurnDeadlineDB          *TurnDeadlineDBTableSchema
 	TurnFailureDB           *TurnFailureDBTableSchema
 	UserProfileDB           *UserProfileDBTableSchema
 	UserProfileSessionRelDB *UserProfileSessionRelDBTableSchema

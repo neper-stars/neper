@@ -135,6 +135,12 @@ func (o *NeperAPI) PrometheusInstrumentHandlers() {
 	o.handlers["GET"]["/v1/sessions"] = SessionsListInstrumentHandler(
 		o.handlers["GET"]["/v1/sessions"])
 
+	o.handlers["DELETE"]["/v1/sessions/{session_id}/deadline"] = TurnDeadlineDeleteInstrumentHandler(
+		o.handlers["DELETE"]["/v1/sessions/{session_id}/deadline"])
+
+	o.handlers["PUT"]["/v1/sessions/{session_id}/deadline"] = TurnDeadlineSetInstrumentHandler(
+		o.handlers["PUT"]["/v1/sessions/{session_id}/deadline"])
+
 	o.handlers["GET"]["/v1/sessions/{session_id}/turn/{year}/failure"] = TurnFailureGetInstrumentHandler(
 		o.handlers["GET"]["/v1/sessions/{session_id}/turn/{year}/failure"])
 

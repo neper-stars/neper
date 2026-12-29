@@ -237,6 +237,14 @@ func ConfigureAPI(api *operations.NeperAPI, server *orusapi.Server, config Confi
 	turnSubmitter := sessionSubmitter.NewSessionSubmitter(&config.Log, config.NatsClientConn)
 	// discard the orders blocking a turn and try again (managers only)
 	api.TurnUnblockHandler = handlers.NewTurnUnblockHandler(config.DB, turnSubmitter, config.NotifyService)
+	// time that players have for each turn (managers only)
+	now := config.Now
+	if now == nil {
+		now = time.Now
+	}
+	turnDeadline := handlers.NewTurnDeadlineHandler(config.DB, config.NotifyService, now)
+	api.TurnDeadlineSetHandler = operations.TurnDeadlineSetHandlerFunc(turnDeadline.Set)
+	api.TurnDeadlineDeleteHandler = operations.TurnDeadlineDeleteHandlerFunc(turnDeadline.Delete)
 	// switch player to AI control (managers only - modifies .hst file)
 	api.SessionPlayerSwitchToAIHandler = handlers.NewSessionPlayerSwitchToAIHandler(&config.Log, config.DB, turnSubmitter, config.NotifyService)
 	// switch player to human control (managers only - modifies .hst file)

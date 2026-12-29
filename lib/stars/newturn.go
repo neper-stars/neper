@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"sync"
+	"time"
 
 	sq "github.com/Masterminds/squirrel"
 	"github.com/jmoiron/sqlx"
@@ -17,6 +18,7 @@ import (
 	"github.com/rs/zerolog"
 	"orus.io/orus-io/go-orusapi/database"
 
+	"github.com/neper-stars/neper/lib/deadline"
 	errs "github.com/neper-stars/neper/lib/errors"
 	"github.com/neper-stars/neper/lib/notify"
 	"github.com/neper-stars/neper/models"
@@ -250,6 +252,10 @@ func (g *TurnGenerator) genTurn(ctx context.Context, sessionID string, year int)
 	// Insert the new turn files into the database
 	if _, err := sqlH.Insert(&newSessionFilesDB); err != nil {
 		g.log.Err(err).Str("sessionID", sessionID).Int("year", year).Msg("failed to insert new session files in database")
+		return err
+	}
+	if err := deadline.Start(sqlH, sessionID, newSessionFilesDB.Year, time.Now()); err != nil {
+		g.log.Err(err).Str("sessionID", sessionID).Int("year", year).Msg("failed to start the time of the players")
 		return err
 	}
 

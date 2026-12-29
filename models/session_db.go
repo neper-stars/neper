@@ -1,6 +1,9 @@
 package models
 
 import (
+	"database/sql"
+	"errors"
+
 	sq "github.com/Masterminds/squirrel"
 	"orus.io/orus-io/go-orusapi/database"
 )
@@ -201,5 +204,11 @@ func (c *SessionDB) FromDB(db *database.SQLHelper) error {
 	}
 	c.Players = players
 
+	var deadline TurnDeadlineDB
+	if err := db.GetByPKey(&deadline, c.ID); err == nil {
+		c.Deadline = deadline.API()
+	} else if !errors.Is(err, sql.ErrNoRows) {
+		return err
+	}
 	return nil
 }

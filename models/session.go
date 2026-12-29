@@ -21,6 +21,9 @@ import (
 // swagger:model session
 type Session struct {
 
+	// deadline
+	Deadline *TurnDeadline `json:"deadline,omitempty"`
+
 	// id
 	// Read Only: true
 	ID string `json:"id,omitempty" db:"id"`
@@ -71,6 +74,10 @@ type Session struct {
 func (m *Session) Validate(formats strfmt.Registry) error {
 	var res []error
 
+	if err := m.validateDeadline(formats); err != nil {
+		res = append(res, err)
+	}
+
 	if err := m.validateName(formats); err != nil {
 		res = append(res, err)
 	}
@@ -86,6 +93,23 @@ func (m *Session) Validate(formats strfmt.Registry) error {
 	if len(res) > 0 {
 		return errors.CompositeValidationError(res...)
 	}
+	return nil
+}
+
+func (m *Session) validateDeadline(formats strfmt.Registry) error {
+	if swag.IsZero(m.Deadline) { // not required
+		return nil
+	}
+
+	if m.Deadline != nil {
+		if err := m.Deadline.Validate(formats); err != nil {
+			if ve, ok := err.(*errors.Validation); ok {
+				return ve.ValidateName("deadline")
+			}
+			return err
+		}
+	}
+
 	return nil
 }
 
@@ -174,6 +198,10 @@ func (m *Session) validateState(formats strfmt.Registry) error {
 func (m *Session) ContextValidate(ctx context.Context, formats strfmt.Registry) error {
 	var res []error
 
+	if err := m.contextValidateDeadline(ctx, formats); err != nil {
+		res = append(res, err)
+	}
+
 	if err := m.contextValidateID(ctx, formats); err != nil {
 		res = append(res, err)
 	}
@@ -189,6 +217,20 @@ func (m *Session) ContextValidate(ctx context.Context, formats strfmt.Registry) 
 	if len(res) > 0 {
 		return errors.CompositeValidationError(res...)
 	}
+	return nil
+}
+
+func (m *Session) contextValidateDeadline(ctx context.Context, formats strfmt.Registry) error {
+
+	if m.Deadline != nil {
+		if err := m.Deadline.ContextValidate(ctx, formats); err != nil {
+			if ve, ok := err.(*errors.Validation); ok {
+				return ve.ValidateName("deadline")
+			}
+			return err
+		}
+	}
+
 	return nil
 }
 

@@ -176,6 +176,14 @@ func RegisterPrometheus(reg prometheus.Registerer) {
 		sessionsListHandlerInFlight,
 	)
 	reg.MustRegister(
+		turnDeadlineDeleteHandlerDuration,
+		turnDeadlineDeleteHandlerInFlight,
+	)
+	reg.MustRegister(
+		turnDeadlineSetHandlerDuration,
+		turnDeadlineSetHandlerInFlight,
+	)
+	reg.MustRegister(
 		turnFailureGetHandlerDuration,
 		turnFailureGetHandlerInFlight,
 	)

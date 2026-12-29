@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"time"
 
 	sq "github.com/Masterminds/squirrel"
 	"github.com/go-openapi/runtime/middleware"
@@ -13,6 +14,7 @@ import (
 	"github.com/rs/zerolog"
 	"orus.io/orus-io/go-orusapi/database"
 
+	"github.com/neper-stars/neper/lib/deadline"
 	errs "github.com/neper-stars/neper/lib/errors"
 	"github.com/neper-stars/neper/lib/notify"
 	"github.com/neper-stars/neper/lib/sessionSubmitter"
@@ -99,6 +101,12 @@ func (h *TurnUnblockHandler) handle(
 	}
 	if err := sqlH.UpdateColumns(&sessionFiles, models.SessionFilesDBOrdersColumn); err != nil {
 		return err
+	}
+	// Those who have to play again get all their time
+	if len(params.UnblockRequest.DiscardOrders) > 0 {
+		if err := deadline.Start(sqlH, params.SessionID, params.Year, time.Now()); err != nil {
+			return err
+		}
 	}
 	var players []models.SessionPlayerRaceDB
 	if err := sqlH.Select(&players, sessionPlayerRaceForSessionQuery(params.SessionID)); err != nil {
